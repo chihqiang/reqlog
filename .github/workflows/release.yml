@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            target: x86_64-apple-darwin
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: ${{ matrix.target }}
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "${{ runner.os }}-rust-stable"
+          add-job-id-key: false
+          cache-targets: false
+
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Smoke test
+        shell: bash
+        run: |
+          target/${{ matrix.target }}/release/reqlog --help
+          target/${{ matrix.target }}/release/reqlog --version
+
+      - name: Package
+        shell: bash
+        run: |
+          RELEASE_DIR="target/${{ matrix.target }}/release"
+          ARCHIVE="reqlog-${{ matrix.target }}"
+
+          cd "${{ github.workspace }}"
+          tar czf "$RELEASE_DIR/$ARCHIVE.tar.gz" -C "$GITHUB_WORKSPACE" README.md LICENSE -C "$RELEASE_DIR" reqlog
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: reqlog-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/reqlog-${{ matrix.target }}.tar.gz
+          compression-level: 0
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: reqlog-*
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: shasum -a 256 reqlog-*.*z* > checksums.txt
+
+      - name: Create release
+        uses: chihqiang/upload-asset-action@v0.2.0
+        with:
+          files: |
+            reqlog-*.*z*
+            checksums.txt
