@@ -8,7 +8,7 @@ use crossterm::event::{self, Event, KeyEventKind};
 use ratatui::DefaultTerminal;
 use tokio::runtime::Runtime;
 
-use crate::config::limits::RESOURCE_SAMPLE_INTERVAL;
+use crate::defs::limits::RESOURCE_SAMPLE_INTERVAL;
 use crate::session::RuntimeMessages;
 use crate::tui::app::{App, KeyAction};
 use crate::tui::ui;

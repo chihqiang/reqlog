@@ -16,7 +16,7 @@ use tokio::sync::mpsc;
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn reverse_http3_proxy_captures_a_request_and_response() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
     let ca_pem = fs::read_to_string(data_dir.ca_certificate()).unwrap();
     let ca_key_pem = fs::read_to_string(data_dir.ca_private_key()).unwrap();

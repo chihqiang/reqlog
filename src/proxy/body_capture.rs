@@ -11,7 +11,7 @@ use http_body_util::combinators::{BoxBody, UnsyncBoxBody};
 use hyper::body::{Body as HttpBody, Frame};
 use tokio::sync::mpsc;
 
-use crate::config::limits::{
+use crate::defs::limits::{
     BODY_PUBLISH_BYTES, BODY_PUBLISH_INTERVAL, BODY_PUBLISH_INTERVAL_SCALE_BYTES,
 };
 use crate::record::{Body, Phase, Record, RecordError, RecordState};

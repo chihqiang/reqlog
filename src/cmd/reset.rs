@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 use thiserror::Error;
 
 use crate::ca::trust::{self, CaTrustError, TrustReport, TrustState};
-use crate::config::paths::DATA_DIR_NAME;
+use crate::defs::paths::DATA_DIR_NAME;
 use crate::storage::DataDir;
 
 /// 一次成功的 `reqlog reset` 操作结果。
@@ -170,7 +170,7 @@ mod tests {
 
     fn prepared_data_dir() -> (tempfile::TempDir, DataDir) {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         fs::create_dir_all(data_dir.state_dir()).unwrap();
         (temporary, data_dir)
     }
@@ -210,7 +210,7 @@ mod tests {
     #[test]
     fn missing_data_directory_is_a_no_op() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
 
         let result = run_with(&data_dir, |_| panic!("must not check CA trust")).unwrap();
 

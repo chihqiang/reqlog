@@ -4,7 +4,7 @@ use sysinfo::{
     CpuRefreshKind, MemoryRefreshKind, Pid, ProcessRefreshKind, ProcessesToUpdate, System,
 };
 
-use crate::config::limits::RESOURCE_SAMPLE_INTERVAL;
+use crate::defs::limits::RESOURCE_SAMPLE_INTERVAL;
 
 /// 系统与当前 reqlog 进程的资源占用快照。
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -130,7 +130,7 @@ impl ResourceMonitor {
 
 /// 返回 `part` 占 `whole` 的百分比；总量为 0 时返回 `None`。
 pub(crate) fn percent(part: u64, whole: u64) -> Option<f64> {
-    (whole > 0).then(|| part as f64 / whole as f64 * 100.0)
+    (whole > 0).then_some(part as f64 / whole as f64 * 100.0)
 }
 
 fn sanitize_percent(value: f32) -> f32 {

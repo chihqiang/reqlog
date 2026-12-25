@@ -268,7 +268,7 @@ fn assert_websocket_capture(record: &Record) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn websocket_proxy_captures_handshake_and_bidirectional_messages() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
 
     let upstream = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -304,7 +304,7 @@ async fn websocket_proxy_captures_handshake_and_bidirectional_messages() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn wss_proxy_captures_handshake_and_bidirectional_messages() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
 
     let acceptor = tls_acceptor();
@@ -353,7 +353,7 @@ async fn wss_proxy_captures_handshake_and_bidirectional_messages() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn socks_proxy_captures_wss_handshake_and_bidirectional_messages() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
 
     let acceptor = tls_acceptor();
@@ -420,7 +420,7 @@ async fn socks_proxy_captures_wss_handshake_and_bidirectional_messages() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn ws_capture_uses_http_upstream_proxy() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
 
     let upstream_port = spawn_tls_echo_server(tls_acceptor()).await;
@@ -456,7 +456,7 @@ async fn ws_capture_uses_http_upstream_proxy() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn ws_capture_uses_socks5_upstream_proxy() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
 
     let upstream_port = spawn_tls_echo_server(tls_acceptor()).await;

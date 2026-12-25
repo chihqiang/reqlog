@@ -1,3 +1,4 @@
+use crate::defs::ContentKind;
 use crate::record::{Body, Header, Record, RecordState, RecordSummary};
 
 use super::body_view as body;
@@ -24,6 +25,7 @@ enum ConditionKind {
     Size(NumberMatch),
     Duration(NumberMatch),
     State(RecordState),
+    Content(ContentKind),
     Header(String),
     Body(String),
     Impossible,
@@ -52,6 +54,7 @@ impl Condition {
                 .duration_ms
                 .is_some_and(|actual| duration.matches(actual)),
             ConditionKind::State(state) => summary.state == *state,
+            ConditionKind::Content(kind) => summary.content_kind == *kind,
             ConditionKind::Header(_) | ConditionKind::Body(_) => return true,
             ConditionKind::Impossible => false,
         };
@@ -111,8 +114,10 @@ impl Filter {
     /// 解析空白分隔的过滤条件。
     ///
     /// 支持 `method:`、`status:`（状态码、`4xx` 或 `400-499` 范围）、`host:`、`url:`、
-    /// `size:`（如 `>1mb`）、`duration:`（如 `>=500ms`）、`state:`、`header:`、`body:` 和裸词；
-    /// 任意条件前加 `!` 表示取反，所有条件为 AND。
+    /// `size:`（如 `>1mb`）、`duration:`（如 `>=500ms`）、`state:`、`content:`、`header:`、`body:`
+    /// 和裸词；任意条件前加 `!` 表示取反，所有条件为 AND。
+    /// `content:` 接受 `json`、`xml`、`doc`/`html`、`form`、`text`/`txt`、`bin`/`binary`、
+    /// `ws`/`websocket`、`tun`/`tunnel`、`unknown`/`other`。
     pub(crate) fn parse(input: &str) -> Self {
         let mut conditions = Vec::new();
         for raw in input.split_whitespace() {
@@ -190,6 +195,9 @@ fn parse_condition(token: &str) -> ConditionKind {
         "duration" => NumberMatch::parse(value, 1, DURATION_UNITS)
             .map_or(ConditionKind::Impossible, ConditionKind::Duration),
         "state" => parse_state(value).map_or(ConditionKind::Impossible, ConditionKind::State),
+        "content" => {
+            ContentKind::parse(value).map_or(ConditionKind::Impossible, ConditionKind::Content)
+        }
         "header" => {
             if value.is_empty() {
                 ConditionKind::Impossible
@@ -415,6 +423,32 @@ mod tests {
         assert!(!Filter::parse("state:pending").matches(&summary));
         assert!(!Filter::parse("state:unknown").matches(&summary));
         assert!(!Filter::parse("!state:unknown").matches(&summary));
+    }
+
+    #[test]
+    fn content_condition_matches_content_kind_and_supports_aliases() {
+        let json = summary("GET", "http://example.com/a", Some(200));
+        assert!(Filter::parse("content:json").matches(&json));
+        assert!(Filter::parse("content:JSON").matches(&json));
+        assert!(Filter::parse("!content:xml").matches(&json));
+        assert!(!Filter::parse("content:xml").matches(&json));
+        assert!(!Filter::parse("content:bogus").matches(&json));
+        assert!(!Filter::parse("!content:bogus").matches(&json));
+        assert!(!Filter::parse("content:").matches(&json));
+
+        let mut websocket = base_record("GET", "http://example.com/ws", Some(101));
+        websocket.connection_type = ConnectionType::WebSocket;
+        assert!(Filter::parse("content:ws").matches(&websocket.summary()));
+        assert!(Filter::parse("content:websocket").matches(&websocket.summary()));
+
+        let mut document = base_record("GET", "http://example.com/page", Some(200));
+        document.response.as_mut().unwrap().headers[0].value =
+            "text/html; charset=utf-8".to_owned();
+        assert!(Filter::parse("content:doc").matches(&document.summary()));
+        assert!(Filter::parse("content:html").matches(&document.summary()));
+
+        let record = base_record("GET", "http://example.com/a", Some(200));
+        assert!(Filter::parse("method:GET content:json").matches_both(&record.summary(), &record));
     }
 
     #[test]

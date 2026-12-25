@@ -1,38 +1,40 @@
-# 常见问题（FAQ）
+# Frequently Asked Questions (FAQ)
 
-项目说明见 [README](../README.md)。
-macOS 专属问题见 [macOS 常见问题](macos-faq.md)。
+🌐 **English** | [简体中文](faq.zh-CN.md)
 
-## 通用问题
+See the [README](../README.md) for project documentation.
+For macOS-specific questions, see the [macOS FAQ](macos-faq.md).
 
-### 如何彻底删除 reqlog 数据和 CA 信任？
+## General Questions
+
+### How do I completely remove reqlog data and CA trust?
 
 ```sh
 ./target/release/reqlog reset
 ```
 
-该命令会先卸载当前 CA 的系统信任，再删除整个 `~/.reqlog`。CA 证书缺失或卸载失败时不会删除数据。不要先手工删除 `ca.crt`，否则就只能按 [macOS 常见问题](macos-faq.md) 中的手工步骤移除 CA。
+The command first removes the current CA from system trust and then deletes the entire `~/.reqlog` directory. If the CA certificate is missing or uninstalling trust fails, data is not deleted. Do not delete `ca.crt` manually first; otherwise you can only remove the CA using the manual steps in the [macOS FAQ](macos-faq.md).
 
-### 为什么每次启动 TUI 都是空会话，`~/.reqlog/sessions` 也不存在？
+### Why does every TUI launch start with an empty session, and why does `~/.reqlog/sessions` not exist?
 
-TUI 每次启动都会开始新的空会话，不恢复旧记录。默认未传入 `--save-session`，因此不会创建 `sessions/` 目录或会话文件；传入后只保存本次新会话，仍不会加载旧记录。
+Every TUI launch starts a new empty session and does not restore old records. `--save-session` is not passed by default, so the `sessions/` directory and session files are not created; when passed, only this new session is saved and old records are still not loaded.
 
-### 按 `x` 后为什么列表还在？
+### Why is the list still there after pressing `x`?
 
-`x` 只是进入确认状态，底部会出现确认提示；再按 `y` 才会清空，按 `n` 或 `Esc` 取消。如果录制仍在进行，清空后新请求会继续出现在列表中；想停止继续记录，先按 `r` 暂停。只想清空当前列表时，直接按 `c`。
+`x` only enters the confirmation state and shows a confirmation prompt at the bottom; pressing `y` clears the list, while `n` or `Esc` cancels. If recording is still active, new requests continue to appear in the list after clearing; to stop recording new requests, press `r` to pause first. To clear only the current list, press `c` directly.
 
-### 为什么 WebSocket 记录一直显示 pending，`WebSocket` 标签页没有消息？
+### Why does a WebSocket record stay pending and the `WebSocket` tab show no messages?
 
-WebSocket 记录在收到握手请求时会先创建为 `pending`；只有上游 WebSocket 握手成功后，记录才会变成 `completed`、显示 `101` 并开始保存消息。如果一直没有消息，通常说明目标服务没有连通，例如服务不可用、域名或网络不可达、上游 TLS 验证失败，或者目标只能通过另一个代理访问。
+A WebSocket record is created as `pending` when the handshake request arrives; only after the upstream WebSocket handshake succeeds does the record become `completed`, show `101`, and start saving messages. If there are never any messages, the target service usually cannot be reached, for example because the service is unavailable, the domain or network is unreachable, upstream TLS verification fails, or the target is only reachable through another proxy.
 
-reqlog 默认直接连接上游，不会自动继承系统原先的 HTTP/SOCKS 代理；如果目标只能通过现有代理访问，可以用 `--upstream` 显式串接。也可以先确认测试页是否真正保持连接，并换一个可直连的 WSS 地址，例如 `wss://ws.postman-echo.com/raw`。只有记录状态变成 `completed`、状态码显示 `101`，且测试页保持连接时，`WebSocket` 标签页才会有双向消息。
+reqlog connects directly to upstream by default and does not automatically inherit the system's previous HTTP/SOCKS proxy; if the target is only reachable through an existing proxy, you can explicitly chain it with `--upstream`. You can also first check whether the test page really keeps the connection open and try a directly reachable WSS URL, such as `wss://ws.postman-echo.com/raw`. Bidirectional messages appear in the `WebSocket` tab only when the record state becomes `completed`, the status code shows `101`, and the test page keeps the connection open.
 
-### 为什么 `--mode ip` 下手机里的 App 抓不到？
+### Why can't I capture an app on my phone with `--mode ip`?
 
-IP 模式是一个显式 HTTP/SOCKS5 代理，不会修改手机的网络设置，也不是 VPN/透明代理。只有遵守代理设置的应用才会把流量发给 reqlog。先确认：
+IP mode is an explicit HTTP/SOCKS5 proxy. It does not modify your phone's network settings and is not a VPN or transparent proxy. Only apps that respect proxy settings send their traffic to reqlog. Check the following first:
 
-1. 手机和电脑在同一个 Wi-Fi，手机没有走蜂窝网络或 VPN；Wi-Fi 的 HTTP 代理填写终端引导里显示的局域网 IP 和 `ip_listen` 端口（默认 28600），不要填 `127.0.0.1`。引导页会列出所有检测到的本机地址和网卡名；如果显示的不是手机所在网段的地址，按 `a` 切换后再配置。需要使用 SOCKS5 的 App 可以填写引导里的 SOCKS5 地址（默认端口 28601）；iOS 的 Wi-Fi 手动代理设置没有 SOCKS5 入口，需要在 App 内单独配置。
-2. 电脑防火墙放行 reqlog；状态栏显示 `recording`（IP 模式启动后自动开始录制）。IP 模式的顶部状态栏会显示客户端连通性，例如 `client:192.168.1.23 http:1 socks:0 ca:0`（`http`/`socks`/`ca` 分别是 HTTP 代理请求、SOCKS5 连接和 CA 下载请求计数）；如果显示 `http:0 socks:0 ca:0`，说明客户端流量还没到达 reqlog，先检查 Wi-Fi、代理地址/端口和防火墙。
-3. 用手机浏览器访问普通 HTTP 页面（如 `http://neverssl.com/`）。列表里应出现请求；若没有，是代理链路或防火墙问题，不是证书问题。
-4. 打开引导页的 CA 下载 URL 安装证书。**iOS 还必须进入“设置 → 通用 → 关于本机 → 证书信任设置”，打开 `reqlog CA` 的完全信任开关**；只在 Safari 里安装描述文件还不够。CA 下载页也会显示 SHA-256 指纹和分平台步骤，信任前请与终端引导页里的指纹核对（该页面走明文 HTTP）。Android 7+ 的应用通常只信任系统 CA，用户安装的 CA 对不少应用可能无效。
-5. 如果浏览器 HTTPS 能抓到而某个 App 仍没有记录，说明该应用绕过了系统代理，或使用了证书固定、HTTP/3（QUIC）等当前正向 IP 代理不支持的链路。这类绕过代理的流量需要 VPN/透明代理级抓包，不属于当前 HTTP 代理模式。
+1. The phone and computer are on the same Wi-Fi, and the phone is not using cellular data or a VPN. Set the Wi-Fi HTTP proxy to the LAN IP and `ip_listen` port shown in the terminal guide (default 28600), not `127.0.0.1`. The guide page lists all detected local addresses and interface names; if the displayed address is not on the phone's subnet, press `a` to switch before configuring. Apps that need SOCKS5 can use the SOCKS5 address shown in the guide (default port 28601); iOS Wi-Fi manual proxy settings have no SOCKS5 entry, so configure it inside the app separately.
+2. The computer firewall allows reqlog; the status bar shows `recording` (IP mode starts recording automatically after startup). The top status bar in IP mode shows client connectivity, such as `client:192.168.1.23 http:1 socks:0 ca:0` (`http`/`socks`/`ca` are the HTTP proxy request, SOCKS5 connection, and CA download request counts respectively); if it shows `http:0 socks:0 ca:0`, client traffic has not reached reqlog yet, so check Wi-Fi, proxy address/port, and the firewall first.
+3. Use the phone browser to visit a plain HTTP page (such as `http://neverssl.com/`). A request should appear in the list; if not, it is a proxy chain or firewall issue, not a certificate issue.
+4. Open the CA download URL from the guide page to install the certificate. **On iOS you must also go to Settings → General → About → Certificate Trust Settings and turn on Full Trust for `reqlog CA`**; installing the profile in Safari alone is not enough. The CA download page also shows the SHA-256 fingerprint and platform-specific steps; compare the fingerprint with the one in the terminal guide before trusting it (that page uses plain HTTP). Apps on Android 7+ usually trust only system CAs, so a user-installed CA may not work for many apps.
+5. If browser HTTPS traffic is captured but a particular app still has no records, that app is bypassing the system proxy or using certificate pinning, HTTP/3 (QUIC), or another path unsupported by the current forward IP proxy. Capturing traffic that bypasses the proxy requires VPN/transparent-proxy-level capture and is outside the current HTTP proxy mode.

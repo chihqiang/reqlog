@@ -23,8 +23,8 @@ use super::search;
 use super::search_state::{SearchInputAction, SearchState};
 use super::stats;
 use super::structured_state::StructuredState;
-use crate::config::limits::{DETAIL_PANE_CACHE_BYTES, SLOW_REQUEST_MS};
-use crate::config::{AccessMode, ProxyDirection};
+use crate::defs::limits::{DETAIL_PANE_CACHE_BYTES, SLOW_REQUEST_MS};
+use crate::defs::{AccessMode, ProxyDirection};
 use crate::proxy::ProxyActivity;
 use crate::record::{ConnectionType, Record, RecordSummary};
 use crate::session::{LiveSession, RuntimeMessages};
@@ -2095,7 +2095,7 @@ mod tests {
     use crossterm::event::KeyModifiers;
 
     use super::*;
-    use crate::config::listen::{CA_HTTP_PORT, HTTP_PORT, IP_LISTEN};
+    use crate::defs::listen::{CA_HTTP_PORT, HTTP_PORT, IP_LISTEN};
     use crate::record::{
         Body, ConnectionType, Direction, Header, Record, RecordState, RequestData, ResponseData,
         Timing,
@@ -2627,9 +2627,9 @@ mod tests {
         let guide = crate::tui::guide::render_ip_guide(
             GuideSource {
                 proxy_addr: IP_LISTEN,
-                socks_addr: Some(crate::config::listen::IP_SOCKS_LISTEN),
+                socks_addr: Some(crate::defs::listen::IP_SOCKS_LISTEN),
                 direction: ProxyDirection::Forward,
-                ca_addr: Some(crate::config::listen::CA_HTTP_LISTEN),
+                ca_addr: Some(crate::defs::listen::CA_HTTP_LISTEN),
                 ca_error: None,
                 http3_addr: None,
                 ca_fingerprint_sha256: "00".repeat(32),

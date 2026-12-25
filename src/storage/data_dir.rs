@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use thiserror::Error;
 
-use crate::config::paths::{
+use crate::defs::paths::{
     CA_CERTIFICATE_FILE, CA_PRIVATE_KEY_FILE, SESSIONS_DIR, STATE_DIR, data_dir_path,
 };
 use crate::storage::fsutil;
@@ -110,7 +110,7 @@ mod tests {
     #[test]
     fn ensure_layout_creates_expected_directories() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
 
         data_dir.ensure_layout().unwrap();
 
