@@ -1,188 +1,194 @@
-# reqlog
+# 🚀 reqlog
 
-`reqlog` 是一个终端里的 HTTP/HTTPS 调试抓包工具：启动后同时运行代理和 TUI，请求实时可见。
+🌐 **English** | [简体中文](README.zh-CN.md)
 
-## 安装
+[![CI](https://github.com/chihqiang/reqlog/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/chihqiang/reqlog/actions/workflows/check.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/rust-1.100%2B-orange.svg)](https://www.rust-lang.org/)
 
-macOS 可以直接使用 [install.sh](install.sh) 安装最新版本：
+`reqlog` is a terminal HTTP/HTTPS debugging proxy: when started, it runs a proxy and a TUI at the same time so requests are visible in real time.
+
+## 📦 Installation
+
+On macOS, you can install the latest release directly with [install.sh](install.sh):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/chihqiang/reqlog/main/install.sh | bash
 ```
 
-默认安装到 `/usr/local/bin`，目录不可写时会使用 `sudo`。脚本会下载对应架构的 release，并校验 `checksums.txt`。
+It installs to `/usr/local/bin` by default and uses `sudo` when the directory is not writable. The script downloads the release for your architecture and verifies `checksums.txt`.
 
-固定版本或安装到其他目录：
+To pin a version or install to another directory:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/chihqiang/reqlog/main/install.sh | REQLOG_VERSION=v0.0.1 bash
 curl -fsSL https://raw.githubusercontent.com/chihqiang/reqlog/main/install.sh | REQLOG_INSTALL_DIR="$HOME/.local/bin" bash
 ```
 
-安装完成后：
+After installation:
 
 ```sh
 reqlog init
 reqlog tui --mode system
 ```
 
-安装脚本仅支持 macOS；其他平台请从源码构建。
+The install script supports macOS only; on other platforms, build from source.
 
-## 主要能力
+## ✨ Key Features
 
-- **正向代理**：支持 HTTP 转发，以及 HTTPS MITM 解密。
-- **WebSocket / WSS**：记录握手，并展示双向文本、二进制和控制消息；WSS 复用 HTTPS MITM 链路。
-- **上游代理**：可通过 `--upstream` 将通向目标服务器的 HTTP/HTTPS 和 WebSocket 出站连接交给另一个 HTTP 或 SOCKS5 代理。
-- **请求重放**：在列表或详情中按 `R` 直接通过当前代理出站路由（含 `--upstream` 上游或反向代理上游）重放选中请求，并生成新的待处理/完成/错误记录以便对比响应。
-- **内置常量**：端口、方向、限额等使用代码中的固定常量。
-- **两种接入模式**：`system` 与 `ip` 使用各自的监听端口；会话文件头记录模式，记录不会混用，不能在同一进程内切换。
-- **TUI 详情**：Overview / Request / Response / Structured / WebSocket 五个标签页，支持全文搜索、JSON 美化与 JSON 树、XML/HTML 美化、表单/cookie/multipart 解析；`system` 模式录制默认暂停，`ip` 模式启动后自动开始录制。
-- **会话与运行统计**：在 TUI 中按 `i` 打开/关闭统计浮层，查看系统 CPU/内存、reqlog 进程 PID/CPU/RSS 内存，以及会话总数、状态分布、慢请求、响应流量和按 host 聚合的明细；资源信息约每秒刷新。
-- **会话保存**：`reqlog tui --save-session` 每次启动创建一个新的 `<session-id>.jsonl`；默认不创建会话文件，旧会话文件保留，不恢复旧记录。
-- **完整重置**：`reqlog reset` 删除整个 `~/.reqlog`（CA、状态和旧会话），并尝试把当前 CA 从系统信任库移除。
-- **CA 自动管理**：`reqlog init` 生成 CA 并安装到系统信任；TUI 启动时如果缺少 CA 会自动生成，私钥权限为 `0600`。
-- **IP 模式接入引导**：显示代理地址与可复制的代理环境变量命令、CA 下载 URL 与 SHA-256 指纹、可在代理 URL 和 CA 下载 URL 间切换的终端二维码和安全提示；CA 下载 HTTP 服务仅在 IP 模式启动。
-- **系统代理**：macOS 的 `system` 模式会临时接管手动 HTTP/HTTPS/SOCKS 系统代理，退出、Ctrl-C 或 SIGTERM 时恢复；设置前会保存恢复状态。
-- **SOCKS5 接入**：`system` 模式和 `ip` 正向模式都会启动 SOCKS5 监听器，仅支持 TCP CONNECT；80/443/8080/8443 端口的连接桥接到 HTTP 代理并复用 HTTPS MITM/WebSocket 捕获，其余端口直接透明转发。
+- 🌐 **Forward proxy**: supports HTTP forwarding and HTTPS MITM decryption.
+- 🔌 **WebSocket / WSS**: records handshakes and displays bidirectional text, binary, and control messages; WSS reuses the HTTPS MITM path.
+- 🔗 **Upstream proxy**: `--upstream` routes outbound HTTP/HTTPS and WebSocket connections to the target server through another HTTP or SOCKS5 proxy.
+- 🔁 **Request replay**: press `R` in the list or detail view to replay the selected request through the current proxy outbound route (including an `--upstream` proxy or reverse-proxy upstream) and create a new pending/completed/error record for response comparison.
+- 📐 **Built-in constants**: ports, directions, limits, and similar settings use fixed constants in the code.
+- 🧩 **Two access modes**: `system` and `ip` use their own listen ports; the session file header records the mode, records are not mixed, and you cannot switch modes within one process.
+- 🖥️ **TUI detail view**: five tabs — Overview / Request / Response / Structured / WebSocket; supports full-text search, JSON pretty-printing and JSON tree, XML/HTML pretty-printing, and form/cookie/multipart parsing; recording is paused by default in `system` mode and starts automatically in `ip` mode.
+- 📊 **Session and runtime statistics**: press `i` in the TUI to toggle the statistics overlay, showing system CPU/memory, reqlog process PID/CPU/RSS memory, plus session totals, state distribution, slow requests, response traffic, and a per-host breakdown; resource information refreshes about once per second.
+- 💾 **Session saving**: `reqlog tui --save-session` creates a new `<session-id>.jsonl` on each launch; no session file is created by default, old session files are kept, and old records are not restored.
+- 🧹 **Full reset**: `reqlog reset` deletes the entire `~/.reqlog` directory (CA, state, and old sessions) and attempts to remove the current CA from the system trust store.
+- 🔐 **Automatic CA management**: `reqlog init` generates a CA and installs it into system trust; the TUI generates a missing CA automatically at startup, and the private key has mode `0600`.
+- 📡 **IP mode connection guide**: shows the proxy address and copyable proxy environment variable commands, the CA download URL and SHA-256 fingerprint, terminal QR codes switchable between the proxy URL and CA download URL, and security warnings; the CA download HTTP service runs only in IP mode.
+- 🍎 **System proxy**: on macOS, `system` mode temporarily takes over the manual HTTP/HTTPS/SOCKS system proxy and restores it on exit, Ctrl-C, or SIGTERM; the recovery state is saved before making changes.
+- 🧦 **SOCKS5 access**: both `system` mode and `ip` forward mode start a SOCKS5 listener that supports TCP CONNECT only; connections to ports 80/443/8080/8443 are bridged to the HTTP proxy and reuse HTTPS MITM/WebSocket capture, while connections to other ports are transparently forwarded.
 
-## 快速开始
+## ⚡ Quick Start
 
 ```sh
 cargo build --release
 
-# 创建 ~/.reqlog、生成自签 CA，并安装为系统信任（需要系统授权）
+# Create ~/.reqlog, generate a self-signed CA, and install it into system trust (requires system authorization)
 ./target/release/reqlog init
 
-# 系统模式：管理 macOS 手动 HTTP/HTTPS/SOCKS 系统代理
+# System mode: manage the macOS manual HTTP/HTTPS/SOCKS system proxy
 ./target/release/reqlog tui --mode system
 
-# IP 模式：先显示接入引导，由其他设备或 app 把 HTTP 代理指向本机
+# IP mode: show the connection guide first, so other devices or apps can point their HTTP proxy to this machine
 ./target/release/reqlog tui --mode ip
 
-# 无界面捕获：不进入 TUI，按行输出捕获的请求 JSON（默认 stdout，可用 --output 写入文件）
+# Headless capture: do not enter the TUI; print captured request JSON as JSON lines (stdout by default, or write to a file with --output)
 ./target/release/reqlog capture --mode ip
 
-# 按条件筛选：只输出 content:json 的请求
+# Filter by condition: output only requests with content:json
 ./target/release/reqlog capture --filter 'content:json'
 
-# 删除全部 reqlog 数据，并移除当前 CA 的系统信任
+# Delete all reqlog data and remove the current CA from system trust
 ./target/release/reqlog reset
 ```
 
-CA 也可以手动导入客户端。下载证书不等于信任：必须把 CA 安装到系统信任库、浏览器信任库或 app 自己的信任库，并显式信任。使用自带证书库或证书固定的 app 可能需要单独配置，部分 app 在固定证书时无法抓包。
+You can also import the CA manually into clients. Downloading a certificate is not the same as trusting it: you must install the CA into the system trust store, a browser trust store, or an app's own trust store and explicitly trust it. Apps that use their own certificate stores or certificate pinning may need separate configuration, and some apps cannot be captured at all when certificates are pinned.
 
-**iPhone / iPad 特别注意**：在 Safari 里打开 CA 下载页并安装描述文件后，还必须进入 **“设置 → 通用 → 关于本机 → 证书信任设置”**，打开 `reqlog CA` 的**完全信任**开关。仅安装证书不等于信任；不打开这个开关，HTTPS 请求会被系统拒绝。这是 iOS/iPadOS 专属设置，Android 没有这个菜单。
+**Special note for iPhone / iPad**: after opening the CA download page in Safari and installing the profile, you must also go to **Settings → General → About → Certificate Trust Settings** and enable **Full Trust** for `reqlog CA`. Installing the certificate alone is not the same as trusting it; without turning on this switch, HTTPS requests will be rejected by the system. This is an iOS/iPadOS-specific setting; Android has no such menu.
 
-## 命令
+## 🧭 Commands
 
-| 命令 | 作用 |
+| Command | Purpose |
 | --- | --- |
-| `reqlog init [--renew-ca]` | 创建目录、生成 CA 并安装为系统信任；`--renew-ca` 显式重建后再安装。 |
-| `reqlog tui [--mode system\|ip] [--save-session] [--upstream <URL>] [--load-session <ID\|PATH>]` | 启动代理并进入 TUI，默认 `system`；传入 `--save-session` 时保存本次会话；传入 `--upstream` 时串接上游代理；传入 `--load-session <ID\|PATH>` 时离线打开已有会话（可填会话 ID、唯一 ID 前缀、`latest` 或 JSONL 路径；不启动代理，不能与 `--save-session` 或 `--upstream` 同时使用）。 |
-| `reqlog reset` | 移除当前 CA 的系统信任，并递归删除 `~/.reqlog`。 |
+| `reqlog init [--renew-ca]` | Create directories, generate the CA, and install it into system trust; `--renew-ca` rebuilds it first and then installs the new CA. |
+| `reqlog tui [--mode system\|ip] [--save-session] [--upstream <URL>] [--load-session <ID\|PATH>]` | Start the proxy and enter the TUI (defaults to `system`); `--save-session` saves this session; `--upstream` chains an upstream proxy; `--load-session <ID\|PATH>` opens an existing session offline (accepts a session ID, unique ID prefix, `latest`, or a JSONL path; does not start the proxy and cannot be combined with `--save-session` or `--upstream`). |
+| `reqlog reset` | Remove the current CA from system trust and recursively delete `~/.reqlog`. |
 
-系统模式仅支持 macOS；其他平台请使用 `--mode ip`。
+System mode is supported on macOS only; on other platforms, use `--mode ip`.
 
-## 模式与隔离
+## 🧩 Modes and Isolation
 
-- `system` 模式监听 `system_listen`（`127.0.0.1:28600`，HTTP/HTTPS）和 `system_socks_listen`（`127.0.0.1:28601`，SOCKS5），用于 macOS 的系统代理接入；不启动 CA 下载服务。
-- `ip` 模式正向监听 `ip_listen`（`0.0.0.0:28600`，HTTP/HTTPS）和 `ip_socks_listen`（`0.0.0.0:28601`，SOCKS5），启动 CA 下载服务（`0.0.0.0:28602`）；适合只抓某个 app 或跨设备。两种模式共用相同的端口号，只是绑定地址不同。IP 模式是显式 HTTP/SOCKS5 代理，不是 VPN/透明代理；不遵守代理设置、固定证书或使用 HTTP/3/QUIC 的 app 可能无法抓取（见 [FAQ](docs/faq.md)）。
-- 默认不保存会话；传入 `--save-session` 时，每次 TUI 启动创建一个新的 `<session-id>.jsonl`，旧会话文件保留。
-- 使用 `reqlog tui --load-session <session-id>` 可离线查看已保存会话；也可只输入唯一 ID 前缀，或用 `reqlog tui --load-session latest` 打开最新会话；显式 JSONL 路径仍可用。不会启动代理、系统代理或自动保存，`--mode` 被忽略，模式取会话文件头部。
-- 未选中的模式不会监听对应端口。
+- `system` mode listens on `system_listen` (`127.0.0.1:28600`, HTTP/HTTPS) and `system_socks_listen` (`127.0.0.1:28601`, SOCKS5) for macOS system proxy access; it does not start the CA download service.
+- `ip` forward mode listens on `ip_listen` (`0.0.0.0:28600`, HTTP/HTTPS) and `ip_socks_listen` (`0.0.0.0:28601`, SOCKS5), and starts the CA download service (`0.0.0.0:28602`); it is suitable for capturing a single app or traffic from other devices. Both modes share the same port numbers and differ only in bind addresses. IP mode is an explicit HTTP/SOCKS5 proxy, not a VPN or transparent proxy; apps that ignore proxy settings, pin certificates, or use HTTP/3/QUIC may not be captured (see [FAQ](docs/faq.md)).
+- Sessions are not saved by default; with `--save-session`, each TUI launch creates a new `<session-id>.jsonl` and old session files are kept.
+- Use `reqlog tui --load-session <session-id>` to view a saved session offline; you can also provide a unique ID prefix, or use `reqlog tui --load-session latest` to open the newest session; an explicit JSONL path is still supported. No proxy, system proxy, or auto-save is started, `--mode` is ignored, and the mode is taken from the session file header.
+- The unselected mode does not listen on its ports.
 
-## IP 模式接入引导
+## 📡 IP Mode Connection Guide
 
-`reqlog tui --mode ip` 启动后先显示接入引导，按 `Enter` 进入请求列表。引导会显示：
+`reqlog tui --mode ip` shows the connection guide first and enters the request list when you press `Enter`. The guide displays:
 
-- 本机所有检测到的局域网 IPv4 地址和网卡名（如 `en0`），按 `a` 切换引导、URL 和二维码使用的地址；
-- HTTP 代理端口和 SOCKS5 代理端口，以及按平台区分的代理配置步骤（iOS Wi-Fi 设置不支持 SOCKS5，需在 App 内配置）；
-- HTTP/SOCKS5 代理设置方法，以及可按 `e` 复制的 `export HTTP_PROXY=...` / `HTTPS_PROXY=...` 命令；
-- CA 下载页面 URL、CA SHA-256 指纹和终端二维码；CA 下载页同样显示指纹和分平台的安装/信任步骤；
-- 代理 URL 与 CA 下载 URL 的二维码（默认显示 CA，按 `t` 切换，始终显示、不随流量隐藏）；
-- IP 模式的客户端连通性显示在顶部状态栏：收到客户端流量后显示最近客户端 IP 与 HTTP/SOCKS5/CA 计数，如 `client:192.168.1.23 http:1 socks:0 ca:0`；未收到流量时显示 `http:0 socks:0 ca:0`，空间不足时退化为 `client:<IP>`；
-- 同一局域网、安装/信任 CA 等步骤；
-- 无认证代理的安全提示。
+- All detected LAN IPv4 addresses and interface names on this machine (such as `en0`); press `a` to switch the address used by the guide, URLs, and QR codes;
+- The HTTP proxy port and SOCKS5 proxy port, plus platform-specific proxy configuration steps (iOS Wi-Fi settings do not support SOCKS5; configure it inside the app instead);
+- How to configure the HTTP/SOCKS5 proxy, and the `export HTTP_PROXY=...` / `HTTPS_PROXY=...` commands that can be copied with `e`;
+- The CA download page URL, CA SHA-256 fingerprint, and terminal QR code; the CA download page also shows the fingerprint and platform-specific installation/trust steps;
+- QR codes for the proxy URL and CA download URL (CA is shown by default; press `t` to switch; they are always shown and do not hide when traffic arrives);
+- IP mode client connectivity in the top status bar: after client traffic arrives, it shows the most recent client IP and HTTP/SOCKS5/CA counts, such as `client:192.168.1.23 http:1 socks:0 ca:0`; when no traffic has arrived, it shows `http:0 socks:0 ca:0`, and falls back to `client:<IP>` when space is insufficient;
+- Steps such as using the same LAN and installing/trusting the CA;
+- A security warning about running a proxy without authentication.
 
-如果只绑定回环地址、没有可用局域网地址、二维码放不下，或 CA 下载服务端口被占用，引导会保留 URL 并给出警告或错误；按 `Enter` 仍可进入请求列表。CA 下载服务会继续运行到 TUI 退出。
+If only loopback addresses are bound, no LAN address is available, a QR code does not fit, or the CA download service port is already in use, the guide keeps the URLs and shows warnings or errors; you can still press `Enter` to enter the request list. The CA download service keeps running until the TUI exits.
 
-## TUI 操作
+## 🎮 TUI Controls
 
-- `q` / `Ctrl-C`：退出并恢复终端（系统模式下同时恢复系统代理）。
-- `?`：打开/关闭快捷键与过滤语法帮助浮层（`Esc` 或 `q` 也可关闭）。
-- `Enter` / `Esc`（引导页）：返回进入引导页前的视图（启动时进入请求列表）；引导页支持 `↑`/`↓`（或 `j`/`k`）、`PgUp`/`PgDn`、`Home`/`End` 滚动，也支持 `a` 切换本机网卡地址、`r` 录制、`x` 清空确认、`c` 清屏、`/` 切回列表并进入过滤编辑、`?` 帮助、`i` 统计；在列表或详情中按 `g` 可重新打开引导页（仅 IP 模式可用）。
-- 引导页中 `t` 在代理 URL 与 CA 下载 URL 的二维码之间切换，`a` 在所有检测到的本机地址之间切换并同步更新 URL、二维码和选择提示，`e` 一键复制 `export HTTP_PROXY=...` / `export HTTPS_PROXY=...` 环境变量命令。
-- 启动时底部显示本次的 `New session: <session-id>`；传入 `--save-session` 时对应 `sessions/<session-id>.jsonl`，否则没有会话文件；上次运行的记录不会加载。
-- `r`：开始/暂停录制。`ip` 模式启动后自动开始录制，`system` 模式启动时暂停。
-- 列表位置与跟随：列表标题显示 `Requests 当前选中/可见数`（如 `12/500`），过滤/搜索时附带 `(匹配数/总数)`；默认停在第一条并隐式跟随最新记录，离开顶部即显示 `frozen` 并保持选中项，回到顶部恢复 `follow`。`F` 显式切换冻结/跟随：冻结后新记录不会改变当前选中项；恢复跟随时回到顶部并选中最新记录（若当前按耗时排序会切回最新排序）。
-- `o`：循环切换列表排序 `最新 / 耗时 ↓ / 耗时 ↑ / 状态码 ↓ / 响应大小 ↓ / 响应大小 ↑`；状态码降序会把 5xx/4xx 等异常状态排在前面；耗时、状态码或响应大小缺失的记录始终排在最后，相同值保持最新在前；非默认排序时列表标题显示 `· duration ↓` / `· status ↓` / `· size ↓` 等标记，不自动跟随最新记录并显示 `frozen`。
-- `i`：打开/关闭「Session & runtime statistics」浮层（`Esc`/`q` 也可关闭）：`Runtime` 区域显示系统 CPU 使用率与逻辑 CPU 数、系统已用/总内存、reqlog 进程 PID、CPU 使用率（占全部 CPU 与单核口径）和 RSS 内存，并约每秒刷新；会话区域显示总数、已完成/进行中/错误数、慢请求数（≥500ms）与极慢请求数（≥2000ms）、响应流量总字节数，以及按 host 聚合的数量、错误、慢请求和响应字节（按数量/流量排序）。支持 `↑`/`↓`（或 `j`/`k`）、`PgUp`/`PgDn`（按浮层视口高度翻页）、`Home`/`End` 滚动。
-- 已完成请求耗时 ≥500ms 标黄、≥2000ms 标红，Pending 请求耗时显示 `-`；详情区域右下角显示当前首行/总行数（按当前折行后的视觉行计算）。
-- `x`：清空当前请求列表；按 `y`/`Y` 确认，`n`/`N`/`Esc` 取消（确认状态下 `q` 直接退出）；清空不会停止转发，也不会改变录制状态。
-- `c`：只清空当前屏幕上的请求列表，不需要确认；不会停止转发或改变录制状态。
-- `/`：编辑过滤条件（详情中会先返回列表）；输入中 `Enter` 结束编辑并保留条件，`Esc` 清空并退出编辑。过滤只影响显示，不修改会话。
-- `f`：在列表视图循环切换过滤预设（all / errors / pending / slow / 4xx / 5xx）。
-- `e`：打开 Export / Copy 菜单；菜单内 `↑`/`↓`（或 `j`/`k`）选择、`Enter` 执行、数字键 `1`–`6` 直接执行对应项、`Esc`/`q` 取消。菜单项：复制响应体、响应头、请求体或完整请求+响应文本；保存请求体/响应体到当前目录 `reqlog-<id>-<request|response>.body`（保存的是解码/解压后的字节；二进制正文复制会提示改用保存）。
-- 列表中 `↑`/`↓`、`j`/`k`、`PgUp`/`PgDn`、`Home`/`End` 选择/翻页，`Enter` 打开详情，`Esc` 清除已应用的搜索；终端较窄时会自动隐藏次要列。`TYPE` 列按连接类型与响应 `Content-Type`（缺失时回退请求头）显示 `JSON`、`XML`、`DOC`（HTML）、`FORM`、`TEXT`、`BIN`、`WS` 或 `TUN`。
-- 详情中 `←`/`→`、`h`/`l`、`Tab`/`Shift-Tab` 切换标签页（Structured 面板激活 JSON 树时，`←`/`→`、`h`/`l` 改为折叠/展开或父子移动，仍可用 `Tab`/`Shift-Tab` 切换标签页），`↑`/`↓`（或 `j`/`k`）、`PgUp`/`PgDn`、`Home`/`End` 滚动（长行默认按终端宽度折行，翻页按当前视口高度），`Esc` 返回列表。
-- 详情中 `w` 切换自动换行/不换行，不换行时 `H`/`L` 横向滚动；`[` / `]` 查看上一条/下一条记录并保持当前标签页与换行模式。
-- WebSocket 面板：非 WebSocket 记录的标签页灰显为 `WebSocket (n/a)`；消息帧头按方向着色（客户端→服务端 / 服务端→客户端），`↑`/`↓`（或 `j`/`k`）选择单帧并用 `>` 标记（自动滚动到该帧），`d` 循环方向过滤 `all / client → server / server → client`，`p` 复制选中帧负载文本（二进制帧为十六进制预览）。
-- `y`：在列表或详情中把当前请求复制为可执行的 `curl` 命令（本地会话优先使用 `pbcopy`/`wl-copy`/`xclip`/`xsel`，SSH/mosh 会话或无可用命令时回退 OSC 52）：固定原始 HTTP 版本（`--http1.0`/`--http1.1`/`--http2`/`--http3`），反向代理记录使用 `upstream_url` 并在 Host 重写时替换 `Host` 头；包含方法、请求头和请求正文；原请求缺少 `User-Agent`/`Accept`/`Content-Type`/`Expect` 时用空 `-H` 抑制 curl 默认头；跳过 `Content-Length`、`Connection`（及其列出的逐跳头）、`Transfer-Encoding`、`Proxy-*`、`Keep-Alive`、`TE`、`Trailer`、`Upgrade` 和 HTTP/2 伪头（WebSocket 记录保留 `Connection`/`Upgrade` 握手头）；小文本正文直接内嵌，二进制正文通过 `base64 -d` 管道，超过 32 KiB 的正文使用 base64 heredoc 经标准输入传给 curl；正文解码失败或截断时附带注释说明（截断时包含已捕获/总字节数）。
-- `R`：在列表或详情中重放当前 HTTP 请求。正向模式按当前直连或 `--upstream` 上游路由发送，反向模式按当前反向上游 URL 与 Host 保留策略重写；沿用原方法、请求头和已捕获的请求正文（跳过 `Host`、`Content-Length`、`Connection` 及逐跳头，自动计算正文长度）。新记录先以待处理状态加入会话（即使录制已暂停也会新增），完成后更新状态码、响应头、正文和耗时；失败时生成 `502` 错误记录。新记录的 `Client address` 显示为 `replay`，底部消息提示重放开始与结果；WebSocket/隧道记录不支持重放，离线 `--load-session` 会话因没有活动代理/上游也无法重放。
-- `s`：搜索。列表中搜索请求的 URL、方法、状态、headers、body 和 WebSocket 消息，并在列表单元格中高亮匹配片段；详情中在当前标签页内高亮匹配并可用 `n`/`N` 跳到下一个/上一个匹配，底部显示 `match 当前/总数`。搜索输入中按 `↑`/`↓` 召回历史查询（超过最新一条后恢复原草稿）；`Ctrl-T` 切换区分大小写（状态栏显示 `[Aa]`），`Ctrl-R` 切换正则模式（显示 `[.*]`，正则按字段逐个匹配使 `^`/`$` 作用于字段）；无效正则会显示错误并暂时禁用搜索过滤。`Enter` 应用并记录搜索历史，`Esc` 清除。
-- 过滤和搜索输入支持 `←`/`→`、`Home`/`End` 移动光标，`Backspace`/`Delete` 删除字符，`Ctrl-U` 清空整行、`Ctrl-W` 删除前一个词，并支持粘贴多字符文本。
+- `q` / `Ctrl-C`: quit and restore the terminal (also restores the system proxy in system mode).
+- `?`: open/close the keyboard shortcuts and filter syntax help overlay (`Esc` or `q` also closes it).
+- `Enter` / `Esc` (guide page): return to the view before the guide page (the request list at startup); the guide page supports `↑`/`↓` (or `j`/`k`), `PgUp`/`PgDn`, `Home`/`End` scrolling, and also `a` to switch local interface addresses, `r` to toggle recording, `x` clear confirmation, `c` clear screen, `/` to return to the list and edit the filter, `?` help, and `i` statistics; from the list or detail view, press `g` to reopen the guide page (IP mode only).
+- On the guide page, `t` switches the QR code between the proxy URL and CA download URL, `a` cycles through all detected local addresses and updates URLs, QR codes, and selection hints together, and `e` copies the `export HTTP_PROXY=...` / `export HTTPS_PROXY=...` commands with one keypress.
+- At startup, the bottom shows `New session: <session-id>` for this run; with `--save-session` this corresponds to `sessions/<session-id>.jsonl`, otherwise no session file is created; records from the previous run are not loaded.
+- `r`: start/pause recording. Recording starts automatically after startup in `ip` mode and starts paused in `system` mode.
+- List position and following: the list title shows `Requests selected/visible` (for example `12/500`), with `(matched/total)` when filtering or searching; by default the first row is selected and implicitly follows the newest record; leaving the top shows `frozen` and keeps the selection, and returning to the top restores `follow`. `F` explicitly toggles freeze/follow: when frozen, new records do not change the current selection; when following is restored, the view returns to the top and selects the newest record (switching back to newest sort if currently sorted by duration).
+- `o`: cycle through list sort orders `newest / duration ↓ / duration ↑ / status ↓ / response size ↓ / response size ↑`; descending status puts abnormal statuses such as 5xx/4xx first; records missing duration, status, or response size always sort last, and equal values keep newest first; for non-default sorting, the list title shows markers such as `· duration ↓` / `· status ↓` / `· size ↓`, does not follow new records automatically, and shows `frozen`.
+- `i`: open/close the "Session & runtime statistics" overlay (`Esc`/`q` also closes it): the `Runtime` section shows system CPU usage and logical CPU count, system used/total memory, reqlog process PID, CPU usage (both share of all CPUs and per-core basis), and RSS memory, refreshing about once per second; the session section shows totals, completed/in-progress/error counts, slow requests (≥500ms) and very slow requests (≥2000ms), total response traffic bytes, and per-host aggregated counts, errors, slow requests, and response bytes (sorted by count/traffic). Supports `↑`/`↓` (or `j`/`k`), `PgUp`/`PgDn` (page by the overlay viewport height), and `Home`/`End` scrolling.
+- Completed request durations ≥500ms are highlighted in yellow and ≥2000ms in red; Pending requests show `-` for duration; the lower-right corner of the detail area shows the current first line/total lines (calculated from visual lines after wrapping).
+- `x`: clear the current request list; press `y`/`Y` to confirm, `n`/`N`/`Esc` to cancel (`q` quits directly in confirmation state); clearing does not stop forwarding or change recording state.
+- `c`: clear only the request list currently on screen without confirmation; does not stop forwarding or change recording state.
+- `/`: edit filter conditions (in detail view it returns to the list first); while editing, `Enter` ends editing and keeps the filter, `Esc` clears the filter and exits editing. Filtering only affects display and does not modify the session.
+- `f`: cycle through filter presets in the list view (all / errors / pending / slow / 4xx / 5xx).
+- `e`: open the Export / Copy menu; inside the menu, use `↑`/`↓` (or `j`/`k`) to choose, `Enter` to run, number keys `1`–`6` to run the corresponding item directly, and `Esc`/`q` to cancel. Menu items: copy response body, response headers, request body, or full request + response text; save request/response body to `reqlog-<id>-<request|response>.body` in the current directory (saved bytes are decoded/decompressed; copying a binary body prompts you to use save instead).
+- In the list, `↑`/`↓`, `j`/`k`, `PgUp`/`PgDn`, `Home`/`End` select/page, `Enter` opens details, and `Esc` clears the applied search; secondary columns are hidden automatically on narrow terminals. The `TYPE` column shows `JSON`, `XML`, `DOC` (HTML), `FORM`, `TEXT`, `BIN`, `WS`, or `TUN` based on the connection type and response `Content-Type` (falling back to request headers when missing).
+- In the detail view, `←`/`→`, `h`/`l`, `Tab`/`Shift-Tab` switch tabs (when the Structured panel has the JSON tree active, `←`/`→`, `h`/`l` collapse/expand or move to parent/child and `Tab`/`Shift-Tab` still switches tabs), `↑`/`↓` (or `j`/`k`), `PgUp`/`PgDn`, `Home`/`End` scroll (long lines wrap to the terminal width by default, and paging uses the current viewport height), and `Esc` returns to the list.
+- In the detail view, `w` toggles wrapping/no wrapping, and `H`/`L` scroll horizontally when wrapping is off; `[` / `]` view the previous/next record while keeping the current tab and wrap mode.
+- WebSocket panel: for non-WebSocket records the tab is dimmed as `WebSocket (n/a)`; message frame headers are colored by direction (client → server / server → client); `↑`/`↓` (or `j`/`k`) selects a frame and marks it with `>` (automatically scrolling to that frame); `d` cycles the direction filter `all / client → server / server → client`; `p` copies the selected frame payload text (binary frames use a hex preview).
+- `y`: in the list or detail view, copy the current request as an executable `curl` command (local sessions prefer `pbcopy`/`wl-copy`/`xclip`/`xsel`, falling back to OSC 52 for SSH/mosh sessions or when no command is available): fixes the original HTTP version (`--http1.0`/`--http1.1`/`--http2`/`--http3`); reverse-proxy records use `upstream_url` and replace the `Host` header when the host is rewritten; includes the method, request headers, and request body; when the original request lacks `User-Agent`/`Accept`/`Content-Type`/`Expect`, empty `-H` flags suppress curl defaults; skips `Content-Length`, `Connection` (and the hop-by-hop headers it lists), `Transfer-Encoding`, `Proxy-*`, `Keep-Alive`, `TE`, `Trailer`, `Upgrade`, and HTTP/2 pseudo-headers (WebSocket records keep the `Connection`/`Upgrade` handshake headers); small text bodies are inlined, binary bodies are piped through `base64 -d`, and bodies over 32 KiB are passed to curl via stdin using a base64 heredoc; when body decoding fails or is truncated, comments are included (truncation includes captured/total bytes).
+- `R`: replay the current HTTP request in the list or detail view. Forward mode sends through the current direct or `--upstream` route, and reverse mode rewrites according to the current reverse upstream URL and host preservation policy; the original method, request headers, and captured request body are reused (skipping `Host`, `Content-Length`, `Connection`, and hop-by-hop headers, with body length calculated automatically). The new record is added to the session as pending first (even when recording is paused), and updates its status code, response headers, body, and duration on completion; on failure it creates a `502` error record. The new record's `Client address` shows `replay`, and bottom messages report replay start and result; WebSocket/tunnel records cannot be replayed, and offline `--load-session` sessions cannot be replayed because there is no active proxy/upstream.
+- `s`: search. In the list, searches the request URL, method, status, headers, body, and WebSocket messages, highlighting matching fragments in list cells; in the detail view, highlights matches within the current tab and lets you jump to the next/previous match with `n`/`N`, showing `match current/total` at the bottom. In the search input, `↑`/`↓` recalls query history (going past the newest restores the draft); `Ctrl-T` toggles case sensitivity (status bar shows `[Aa]`), and `Ctrl-R` toggles regex mode (shows `[.*]`; regex matches each field individually so `^`/`$` apply to a field); invalid regexes show an error and temporarily disable search filtering. `Enter` applies the query and records it in history; `Esc` clears it.
+- Filter and search inputs support `←`/`→`, `Home`/`End` to move the cursor, `Backspace`/`Delete` to delete characters, `Ctrl-U` to clear the whole line, `Ctrl-W` to delete the previous word, and pasting multi-character text.
 
-过滤支持 `method:<METHOD>`、`status:<CODE|4xx|400-499>`、`host:<HOST>`、`url:<TEXT>`、`size:<比较>（如 >1mb）`、`duration:<比较>（如 >=500ms）`、`state:<pending|completed|error>`、`content:<json|xml|doc|form|text|bin|ws|tun|unknown>`、`header:<TEXT>`、`body:<TEXT>` 和裸词（等价于 `url:`）；任意条件前加 `!` 表示取反；多个条件为 AND，不区分大小写。
+Filters support `method:<METHOD>`, `status:<CODE|4xx|400-499>`, `host:<HOST>`, `url:<TEXT>`, `size:<comparison> (such as >1mb)`, `duration:<comparison> (such as >=500ms)`, `state:<pending|completed|error>`, `content:<json|xml|doc|form|text|bin|ws|tun|unknown>`, `header:<TEXT>`, `body:<TEXT>`, and bare words (equivalent to `url:`); prefix any condition with `!` to negate it; multiple conditions are ANDed and case-insensitive.
 
-## 详情与结构化查看
+## 🔍 Detail and Structured Viewing
 
-详情页有五个标签页：
+The detail page has five tabs:
 
-- `Overview`：请求摘要、时间线、连接信息、错误。
-- `Request`：请求行、请求头、请求 body；JSON 和 XML/HTML body 会美化显示。
-- `Response`：响应状态、响应头、响应 body；JSON 和 XML/HTML body 会美化显示。
-- `Structured`：解析后的结构化内容，包括 URL query 参数、请求/响应 cookies、表单字段、multipart parts、JSON 树，以及 XML/HTML 美化结果。JSON 树节点带 `▾`/`▸` 折叠标记，`↑`/`↓`（或 `j`/`k`）在可见节点间移动并自动滚动到选中节点，`←`/`→`（或 `h`/`l`）折叠/展开或移动到父/子节点，`Enter`/空格切换折叠，`>` 标记当前节点。
-- `WebSocket`：WebSocket/WSS 握手记录和双向消息，包括消息方向、类型、相对耗时、负载和 Close 状态码；支持方向过滤、按方向着色、帧选择与单帧负载复制。
+- `Overview`: request summary, timeline, connection information, and errors.
+- `Request`: request line, request headers, and request body; JSON and XML/HTML bodies are pretty-printed.
+- `Response`: response status, response headers, and response body; JSON and XML/HTML bodies are pretty-printed.
+- `Structured`: parsed structured content, including URL query parameters, request/response cookies, form fields, multipart parts, the JSON tree, and XML/HTML pretty-printing results. JSON tree nodes have `▾`/`▸` fold markers; `↑`/`↓` (or `j`/`k`) move between visible nodes and automatically scroll to the selected node; `←`/`→` (or `h`/`l`) collapse/expand or move to parent/child nodes; `Enter`/Space toggles folding; `>` marks the current node.
+- `WebSocket`: WebSocket/WSS handshake records and bidirectional messages, including message direction, type, relative timing, payload, and Close status code; supports direction filtering, direction-based coloring, frame selection, and copying a single frame's payload.
 
-JSON 美化使用标准缩进；JSON 树会展开嵌套的 object/array 并标注类型和节点数量。表单支持 `application/x-www-form-urlencoded` 和 `multipart/form-data`；cookies 会解析 `Cookie` 与 `Set-Cookie` 的属性。解析失败时会显示错误说明，不会隐藏原始 body。
+JSON pretty-printing uses standard indentation; the JSON tree expands nested objects/arrays and labels types and node counts. Forms support `application/x-www-form-urlencoded` and `multipart/form-data`; cookies parse `Cookie` and `Set-Cookie` attributes. When parsing fails, an error explanation is shown and the original body is not hidden.
 
-详情正文使用语义配色：标题、字段名、headers、JSON 键/字符串/数字/布尔值、JSON 树节点、XML/HTML 标签和搜索匹配分别着色，便于快速扫读。
+Detail bodies use semantic coloring: headings, field names, headers, JSON keys/strings/numbers/booleans, JSON tree nodes, XML/HTML tags, and search matches are colored separately for quick scanning.
 
-## 上游代理
+## 🔗 Upstream Proxy
 
-默认情况下 reqlog 直连目标服务器。需要用现有代理访问网络时，可以用 `--upstream` 显式指定 HTTP 或 SOCKS5 上游代理：
+By default, reqlog connects directly to target servers. When network access must go through an existing proxy, specify an HTTP or SOCKS5 upstream proxy explicitly with `--upstream`:
 
 ```sh
 ./target/release/reqlog tui --mode system --upstream http://127.0.0.1:7897
 ./target/release/reqlog tui --mode ip --upstream socks5://127.0.0.1:7897
 ```
 
-支持 `http://`、`socks5://` 和 `socks5h://`。代理认证、HTTPS 上游代理以及带路径、查询或片段的上游 URL 暂不支持。该设置作用于 `system` 和 `ip` 正向模式中的 HTTP/HTTPS 与 WebSocket 出站连接；`system` 模式仍会把系统代理临时指向 reqlog，再把 reqlog 的出站连接交给上游代理。
+`http://`, `socks5://`, and `socks5h://` are supported. Proxy authentication, HTTPS upstream proxies, and upstream URLs with a path, query, or fragment are not supported for now. This setting applies to HTTP/HTTPS and WebSocket outbound connections in `system` and `ip` forward modes; `system` mode still points the system proxy at reqlog temporarily and then hands reqlog's outbound connections to the upstream proxy.
 
-## 内置行为
+## ⚙️ Built-in Behavior
 
-当前构建固定使用正向代理和 HTTPS 全部解密。反向代理、HTTP/3 反向入口、Host 保留和上游 TLS 校验开关等只作为内部代码路径存在，不提供运行时配置或命令行入口；端口和捕获限额使用固定常量。自动保存通过 `reqlog tui --save-session` 开启。HTTP/3 正向捕获不在普通 HTTP 代理的能力范围内（QUIC 使用 UDP，需要 VPN/透明代理）。
+The current build is fixed to forward-proxy mode with full HTTPS decryption. Reverse proxy, HTTP/3 reverse entry, host preservation, and the upstream TLS verification switch exist only as internal code paths and have no runtime configuration or command-line entry points; ports and capture limits use fixed constants. Auto-saving is enabled with `reqlog tui --save-session`. HTTP/3 forward capture is outside the capability of a normal HTTP proxy (QUIC uses UDP and requires a VPN/transparent proxy).
 
-## 固定常量与数据
+## 📌 Fixed Constants and Data
 
-- 数据根目录固定为 `~/.reqlog`；`reqlog init` 创建 `state/` 和 CA。
-- 固定常量：系统监听 `127.0.0.1:28600`、系统 SOCKS5 监听 `127.0.0.1:28601`、IP 监听 `0.0.0.0:28600`、IP SOCKS5 监听 `0.0.0.0:28601`、CA 下载服务 `0.0.0.0:28602`、正向代理、HTTPS 全部尝试解密、body 上限 5 MiB、记录上限 5000、内存预算 256 MiB、耗时高亮阈值 500ms/2000ms、会话保存默认关闭。
-- 默认不创建 `sessions/` 目录或会话文件；传入 `--save-session` 后，每次 TUI 启动创建新的 `<session-id>.jsonl`，旧会话文件保留。
-- 所有私有文件（CA 私钥和可能存在的旧会话文件）权限限制为 `0600`，数据目录为 `0700`。
+- The data root is fixed at `~/.reqlog`; `reqlog init` creates `state/` and the CA.
+- Fixed constants: system listen `127.0.0.1:28600`, system SOCKS5 listen `127.0.0.1:28601`, IP listen `0.0.0.0:28600`, IP SOCKS5 listen `0.0.0.0:28601`, CA download service `0.0.0.0:28602`, forward proxy, HTTPS decryption always attempted, body limit 5 MiB, record limit 5000, memory budget 256 MiB, duration highlight thresholds 500ms/2000ms, and session saving off by default.
+- The `sessions/` directory and session files are not created by default; with `--save-session`, each TUI launch creates a new `<session-id>.jsonl` and old session files are kept.
+- All private files (the CA private key and any legacy session files) are restricted to mode `0600`, and the data directory to `0700`.
 
-## 常见问题（FAQ）
+## ❓ FAQ
 
-常见问题已拆分到 [docs/faq.md](docs/faq.md)，macOS 专属问题见 [docs/macos-faq.md](docs/macos-faq.md)。
+Common questions are split into [docs/faq.md](docs/faq.md), and macOS-specific questions into [docs/macos-faq.md](docs/macos-faq.md).
 
-## 平台说明
+## 💻 Platform Notes
 
-- 系统代理管理目前仅支持 macOS；Linux/其他平台请使用 `--mode ip`。
-- CA 信任安装支持 macOS 系统信任库和常见 Linux 信任库；具体失败时会打印手工恢复步骤。
-- 仅键盘操作，不支持会话管理界面；可用 `--load-session <ID|PATH>` 离线打开保存的会话（传会话 ID、唯一前缀或 `latest` 即可，无需完整路径）。本地缺少系统剪贴板命令时复制内容会回退 OSC 52（需要终端支持）。
+- System proxy management is currently supported on macOS only; on Linux/other platforms use `--mode ip`.
+- CA trust installation supports the macOS system trust store and common Linux trust stores; on failure, manual recovery steps are printed.
+- Keyboard-only operation; there is no session management UI; use `--load-session <ID|PATH>` to open saved sessions offline (a session ID, unique prefix, or `latest` works without a full path). When no local system clipboard command is available, copying falls back to OSC 52 (terminal support required).
 
-## 开发与测试
+## 🛠️ Development and Testing
 
-代码禁止 `unsafe`；Rust 文档注释使用中文，标识符、错误信息和测试断言消息保持英文。
+Unsafe code is forbidden; Rust doc comments are in Chinese, while identifiers, error messages, and test assertion messages remain in English.
 
 ```sh
 cargo fmt --all --check
@@ -190,4 +196,4 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-targets
 ```
 
-代理集成测试位于 `tests/`，覆盖 HTTP 转发、HTTPS MITM、CONNECT 直通、反向代理、HTTP/3 反向入口、WebSocket/WSS、SOCKS5 桥接和 CA 下载服务。
+Proxy integration tests live in `tests/`, covering HTTP forwarding, HTTPS MITM, CONNECT passthrough, reverse proxy, HTTP/3 reverse entry, WebSocket/WSS, SOCKS5 bridging, and the CA download service.
