@@ -303,7 +303,7 @@ impl SearchQuery {
         if contains(&record.id)
             || contains(&record.request.method)
             || contains(&record.client_request_url)
-            || record.upstream_url.as_deref().is_some_and(&contains)
+            || record.upstream_url.as_deref().is_some_and(contains)
             || contains(&record.http_version)
             || contains(&record.client_addr)
             || contains(&record.state.to_string())
