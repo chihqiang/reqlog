@@ -16,8 +16,8 @@ use tokio::time::timeout;
 use tower_service::Service;
 use url::{Host, Url};
 
-use crate::config::limits::MAX_UPSTREAM_CONNECT_HEAD_BYTES;
-use crate::config::policy::UPSTREAM_CONNECT_TIMEOUT;
+use crate::defs::limits::MAX_UPSTREAM_CONNECT_HEAD_BYTES;
+use crate::defs::policy::UPSTREAM_CONNECT_TIMEOUT;
 use crate::proxy::ProxyError;
 
 /// 手动指定的 HTTP 或 SOCKS5 上游代理。

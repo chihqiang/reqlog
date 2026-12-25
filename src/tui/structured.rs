@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 use serde_json::Value;
 use url::Url;
 
-use crate::config::limits::{
+use crate::defs::limits::{
     MAX_JSON_TREE_DEPTH, MAX_JSON_TREE_NODES, MAX_MARKUP_PRETTY_BYTES, MAX_MULTIPART_PARTS,
     MAX_STRUCTURED_FIELDS,
 };

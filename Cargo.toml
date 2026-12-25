@@ -1,6 +1,6 @@
 [package]
 name = "reqlog"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2024"
 rust-version = "1.100"
 description = "A terminal TUI HTTP/HTTPS debugging proxy for live traffic capture and inspection"

@@ -2,8 +2,8 @@ use std::io::Read;
 
 use flate2::read::{DeflateDecoder, GzDecoder, ZlibDecoder};
 
-use crate::config::limits::{BINARY_PREVIEW_BYTES, MAX_DECOMPRESSED_BYTES};
-use crate::config::media::{
+use crate::defs::limits::{BINARY_PREVIEW_BYTES, MAX_DECOMPRESSED_BYTES};
+use crate::defs::media::{
     BINARY_MEDIA_TYPE_PREFIXES, BINARY_MEDIA_TYPES, TEXT_MEDIA_TYPE_PREFIXES,
     TEXT_MEDIA_TYPE_SUFFIXES, TEXT_MEDIA_TYPES,
 };

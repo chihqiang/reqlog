@@ -7,6 +7,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+use crate::defs::ContentKind;
+
 /// 一条 HTTP 头，保留顺序与重复的名称。
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -316,6 +318,8 @@ pub struct RecordSummary {
     pub state: RecordState,
     /// 客户端侧的连接类型。
     pub connection_type: ConnectionType,
+    /// 已知时的内容类别。
+    pub content_kind: ContentKind,
     /// 已知时的完成耗时。
     pub duration_ms: Option<u64>,
     /// 存在响应时的响应体大小。
@@ -345,6 +349,7 @@ impl Record {
             status: self.response.as_ref().map(|response| response.status_code),
             state: self.state,
             connection_type: self.connection_type,
+            content_kind: content_kind(self),
             duration_ms: self.timing.completed_ms,
             response_size: self.response.as_ref().map(|response| {
                 response
@@ -354,6 +359,29 @@ impl Record {
             }),
         }
     }
+}
+
+/// 根据连接类型与响应的 `Content-Type`（缺失时回退到请求头）判断列表内容类别。
+fn content_kind(record: &Record) -> ContentKind {
+    match record.connection_type {
+        ConnectionType::WebSocket => return ContentKind::WebSocket,
+        ConnectionType::Tunnel => return ContentKind::Tunnel,
+        ConnectionType::Http => {}
+    }
+    let content_type = record
+        .response
+        .as_ref()
+        .and_then(|response| header_content_type(&response.headers))
+        .or_else(|| header_content_type(&record.request.headers));
+    content_type.map_or(ContentKind::Unknown, ContentKind::classify)
+}
+
+fn header_content_type(headers: &[Header]) -> Option<&str> {
+    headers
+        .iter()
+        .rev()
+        .find(|header| header.name.eq_ignore_ascii_case("content-type"))
+        .map(|header| header.value.as_str())
 }
 
 /// 从已解析的请求 URL 提取列表显示用的 `host[:port]path?query` 形式。
@@ -429,5 +457,71 @@ mod tests {
         assert_eq!(summary.status, Some(200));
         assert_eq!(summary.duration_ms, Some(30));
         assert_eq!(summary.response_size, Some(5));
+    }
+
+    #[test]
+    fn summary_classifies_content_kind_from_response_or_request_type() {
+        let mut record = sample_record();
+        record.response.as_mut().unwrap().headers = vec![Header {
+            name: "content-type".to_owned(),
+            value: "application/json; charset=utf-8".to_owned(),
+        }];
+        assert_eq!(record.summary().content_kind, ContentKind::Json);
+
+        record.response.as_mut().unwrap().headers = vec![Header {
+            name: "Content-Type".to_owned(),
+            value: "application/vnd.api+json".to_owned(),
+        }];
+        assert_eq!(record.summary().content_kind, ContentKind::Json);
+
+        record.response.as_mut().unwrap().headers = vec![Header {
+            name: "Content-Type".to_owned(),
+            value: "application/xml".to_owned(),
+        }];
+        assert_eq!(record.summary().content_kind, ContentKind::Xml);
+
+        record.response.as_mut().unwrap().headers = vec![Header {
+            name: "Content-Type".to_owned(),
+            value: "text/html; charset=utf-8".to_owned(),
+        }];
+        assert_eq!(record.summary().content_kind, ContentKind::Doc);
+
+        record.response.as_mut().unwrap().headers = vec![Header {
+            name: "Content-Type".to_owned(),
+            value: "application/x-www-form-urlencoded".to_owned(),
+        }];
+        assert_eq!(record.summary().content_kind, ContentKind::Form);
+
+        record.response.as_mut().unwrap().headers = vec![Header {
+            name: "Content-Type".to_owned(),
+            value: "image/png".to_owned(),
+        }];
+        assert_eq!(record.summary().content_kind, ContentKind::Binary);
+
+        record.response.as_mut().unwrap().headers = vec![Header {
+            name: "Content-Type".to_owned(),
+            value: "text/plain".to_owned(),
+        }];
+        assert_eq!(record.summary().content_kind, ContentKind::Text);
+
+        record.response.as_mut().unwrap().headers.clear();
+        record.request.headers = vec![Header {
+            name: "Content-Type".to_owned(),
+            value: "application/json".to_owned(),
+        }];
+        assert_eq!(record.summary().content_kind, ContentKind::Json);
+
+        record.request.headers.clear();
+        assert_eq!(record.summary().content_kind, ContentKind::Unknown);
+
+        record.connection_type = ConnectionType::WebSocket;
+        record.response.as_mut().unwrap().headers = vec![Header {
+            name: "Content-Type".to_owned(),
+            value: "text/html".to_owned(),
+        }];
+        assert_eq!(record.summary().content_kind, ContentKind::WebSocket);
+
+        record.connection_type = ConnectionType::Tunnel;
+        assert_eq!(record.summary().content_kind, ContentKind::Tunnel);
     }
 }

@@ -1,6 +1,6 @@
 use ratatui::style::{Color, Modifier, Style};
 
-use crate::config::limits::{SLOW_REQUEST_MS, VERY_SLOW_REQUEST_MS};
+use crate::defs::limits::{SLOW_REQUEST_MS, VERY_SLOW_REQUEST_MS};
 use crate::record::RecordState;
 
 /// HTTP 方法对应的列表与详情行样式。

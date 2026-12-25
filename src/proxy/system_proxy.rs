@@ -6,7 +6,7 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::config::paths::STATE_FILE;
+use crate::defs::paths::STATE_FILE;
 use crate::session::RuntimeMessages;
 use crate::storage::DataDir;
 use crate::storage::fsutil;
@@ -594,7 +594,7 @@ fn shell_quote(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::listen::SYSTEM_LISTEN;
+    use crate::defs::listen::SYSTEM_LISTEN;
 
     fn saved_state(socks: Option<NetworkProxy>) -> SavedProxyState {
         SavedProxyState {

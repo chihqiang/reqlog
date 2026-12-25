@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use regex::{Regex, RegexBuilder};
 
-use crate::config::limits::{FILTER_MATCH_CACHE_LIMIT, SEARCH_TEXT_CACHE_BYTES};
+use crate::defs::limits::{FILTER_MATCH_CACHE_LIMIT, SEARCH_TEXT_CACHE_BYTES};
 use crate::record::{Body, Header, Record};
 use crate::session::LiveSession;
 
@@ -303,7 +303,7 @@ impl SearchQuery {
         if contains(&record.id)
             || contains(&record.request.method)
             || contains(&record.client_request_url)
-            || record.upstream_url.as_deref().is_some_and(&contains)
+            || record.upstream_url.as_deref().is_some_and(contains)
             || contains(&record.http_version)
             || contains(&record.client_addr)
             || contains(&record.state.to_string())

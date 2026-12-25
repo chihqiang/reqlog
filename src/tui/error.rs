@@ -30,7 +30,7 @@ pub enum TuiError {
     SystemModeUnavailable(String),
     /// 所选的代理监听器已被占用。
     #[error(
-        "Failed to bind {0}: address is already in use; close any other `reqlog tui` or proxy using this port"
+        "Failed to bind {0}: address is already in use; close any other `reqlog` process using this port"
     )]
     ListenerInUse(SocketAddr),
     /// 无法准备 CA。
@@ -40,7 +40,7 @@ pub enum TuiError {
     #[error("Failed to load session file: {0}")]
     Session(String),
     /// 无法创建异步运行时。
-    #[error("Failed to start the TUI runtime: {0}")]
+    #[error("Failed to start the runtime: {0}")]
     Runtime(String),
     /// 终端初始化失败。
     #[error("Failed to initialize the terminal: {0}")]

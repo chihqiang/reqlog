@@ -25,7 +25,7 @@ fn initialize(home: &Path) {
 fn reset_removes_data_without_a_confirmation_flag() {
     let temporary = tempfile::tempdir().unwrap();
     initialize(temporary.path());
-    let extra = reqlog::config::paths::data_dir_path_in(temporary.path()).join("extra.txt");
+    let extra = reqlog::defs::paths::data_dir_path_in(temporary.path()).join("extra.txt");
     fs::write(&extra, b"keep until confirmed").unwrap();
 
     let output = run(temporary.path(), &["reset"]);
@@ -36,7 +36,7 @@ fn reset_removes_data_without_a_confirmation_flag() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert!(!extra.exists());
-    assert!(!reqlog::config::paths::data_dir_path_in(temporary.path()).exists());
+    assert!(!reqlog::defs::paths::data_dir_path_in(temporary.path()).exists());
 }
 
 #[test]
@@ -53,12 +53,12 @@ fn reset_without_data_is_a_no_op() {
 fn reset_without_the_ca_certificate_keeps_data() {
     let temporary = tempfile::tempdir().unwrap();
     initialize(temporary.path());
-    fs::remove_file(reqlog::config::paths::data_dir_path_in(temporary.path()).join("ca.crt"))
+    fs::remove_file(reqlog::defs::paths::data_dir_path_in(temporary.path()).join("ca.crt"))
         .unwrap();
 
     let output = run(temporary.path(), &["reset"]);
 
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("CA certificate is missing"));
-    assert!(reqlog::config::paths::data_dir_path_in(temporary.path()).is_dir());
+    assert!(reqlog::defs::paths::data_dir_path_in(temporary.path()).is_dir());
 }

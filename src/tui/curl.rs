@@ -1,6 +1,6 @@
 use base64::Engine as _;
 
-use crate::config::limits::CURL_INLINE_BODY_BYTES;
+use crate::defs::limits::CURL_INLINE_BODY_BYTES;
 use crate::record::{ConnectionType, Header, Record};
 
 const HEREDOC_DELIMITER: &str = "REQLOG_BODY";

@@ -1,7 +1,7 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
-use crate::config::ProxyDirection;
-use crate::config::policy::SOCKS_INTERCEPT_PORTS;
+use crate::defs::ProxyDirection;
+use crate::defs::policy::SOCKS_INTERCEPT_PORTS;
 use crate::proxy::net::{AdvertisedAddress, lan_ipv4_interfaces, url_host};
 use crate::tui::app::{GuideAddress, GuideInfo, GuideSource};
 

@@ -9,7 +9,7 @@ use hyper::{Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
 use tokio::net::TcpListener;
 
-use crate::config::ProxyDirection;
+use crate::defs::ProxyDirection;
 use crate::proxy::activity::ProxyActivity;
 use crate::session::RuntimeMessages;
 

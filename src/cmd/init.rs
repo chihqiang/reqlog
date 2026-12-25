@@ -217,7 +217,7 @@ mod tests {
 
     fn temporary_data_dir() -> (tempfile::TempDir, DataDir) {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         (temporary, data_dir)
     }
 

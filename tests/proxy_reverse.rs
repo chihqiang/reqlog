@@ -13,7 +13,7 @@ use tokio::sync::oneshot;
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn reverse_proxy_rewrites_host_and_captures_the_exchange() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
 
     let upstream = TcpListener::bind("127.0.0.1:0").await.unwrap();

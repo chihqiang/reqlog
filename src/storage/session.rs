@@ -8,7 +8,7 @@ use tempfile::NamedTempFile;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::config::AccessMode;
+use crate::defs::AccessMode;
 use crate::record::{Record, RecordSummary};
 use crate::storage::DataDir;
 use crate::storage::fsutil;
@@ -805,7 +805,7 @@ mod tests {
     #[test]
     fn summaries_are_read_in_session_order() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         write_lines(
             &data_dir,
             AccessMode::System,
@@ -835,7 +835,7 @@ mod tests {
     #[test]
     fn missing_file_is_an_empty_result() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
 
         let read = read_summaries(&data_dir, AccessMode::System).unwrap();
 
@@ -846,7 +846,7 @@ mod tests {
     #[test]
     fn mode_mismatch_is_an_error() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         write_lines(
             &data_dir,
             AccessMode::System,
@@ -864,7 +864,7 @@ mod tests {
     #[test]
     fn unsupported_version_is_an_error() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         write_lines(
             &data_dir,
             AccessMode::System,
@@ -882,7 +882,7 @@ mod tests {
     #[test]
     fn corrupt_complete_line_is_an_error() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         fs::create_dir_all(data_dir.sessions_dir()).unwrap();
         let header = serde_json::to_string(&SessionLine::Session {
             version: SESSION_FORMAT_VERSION,
@@ -903,7 +903,7 @@ mod tests {
     #[test]
     fn incomplete_tail_is_a_warning_and_keeps_earlier_records() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         fs::create_dir_all(data_dir.sessions_dir()).unwrap();
         let header = serde_json::to_string(&SessionLine::Session {
             version: SESSION_FORMAT_VERSION,
@@ -931,7 +931,7 @@ mod tests {
     #[test]
     fn record_can_be_found_by_id() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         write_lines(
             &data_dir,
             AccessMode::System,
@@ -960,7 +960,7 @@ mod tests {
     #[test]
     fn later_snapshots_replace_earlier_records() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         let mut completed = record("first");
         completed.state = RecordState::Completed;
         write_lines(
@@ -996,7 +996,7 @@ mod tests {
     #[test]
     fn current_session_pointer_selects_a_session_id_file() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         data_dir.ensure_layout().unwrap();
         data_dir.ensure_sessions_dir().unwrap();
         compact_session(&data_dir, AccessMode::System, &[record("legacy")]).unwrap();
@@ -1023,7 +1023,7 @@ mod tests {
     #[test]
     fn missing_pointer_target_is_an_error() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         data_dir.ensure_layout().unwrap();
         set_current_session(&data_dir, AccessMode::Ip, &new_session_id()).unwrap();
 
@@ -1050,7 +1050,7 @@ mod tests {
     #[test]
     fn load_session_selector_accepts_id_prefix_latest_and_paths() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         data_dir.ensure_sessions_dir().unwrap();
         let first = "11111111-1111-4111-8111-111111111111";
         let second = "22222222-2222-4222-8222-222222222222";
@@ -1084,7 +1084,7 @@ mod tests {
     #[test]
     fn ambiguous_load_session_prefix_is_an_error() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         data_dir.ensure_sessions_dir().unwrap();
         for id in [
             "aaaaaaaa-1111-4111-8111-111111111111",
@@ -1101,7 +1101,7 @@ mod tests {
     #[test]
     fn latest_load_session_without_saved_sessions_is_an_error() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
 
         let error = resolve_load_session(&data_dir, Path::new("latest")).unwrap_err();
 

@@ -35,7 +35,7 @@ fn initialized_home() -> (TempDir, PathBuf) {
 #[test]
 fn init_creates_layout_and_is_idempotent() {
     let (_temporary, home) = initialized_home();
-    let root = reqlog::config::paths::data_dir_path_in(&home);
+    let root = reqlog::defs::paths::data_dir_path_in(&home);
 
     assert!(root.join("ca.crt").is_file());
     assert!(root.join("ca.key").is_file());
@@ -52,7 +52,7 @@ fn init_creates_layout_and_is_idempotent() {
 #[test]
 fn init_renew_ca_replaces_ca() {
     let (_temporary, home) = initialized_home();
-    let root = reqlog::config::paths::data_dir_path_in(&home);
+    let root = reqlog::defs::paths::data_dir_path_in(&home);
     let certificate_before = fs::read(root.join("ca.crt")).unwrap();
     let key_before = fs::read(root.join("ca.key")).unwrap();
 

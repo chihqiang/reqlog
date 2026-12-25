@@ -2,7 +2,7 @@ mod error;
 mod event_loop;
 mod guide;
 mod runtime;
-mod startup;
+pub(crate) mod startup;
 
 pub use error::TuiError;
 pub use runtime::{run, run_loaded};

@@ -25,10 +25,21 @@ pub struct RuntimeMessages {
     inner: Arc<Mutex<RuntimeMessageLog>>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct RuntimeMessageLog {
-    messages: Vec<String>,
+    messages: Vec<(u64, String)>,
+    next_sequence: u64,
     revision: u64,
+}
+
+impl Default for RuntimeMessageLog {
+    fn default() -> Self {
+        Self {
+            messages: Vec::new(),
+            next_sequence: 1,
+            revision: 0,
+        }
+    }
 }
 
 impl RuntimeMessages {
@@ -41,10 +52,16 @@ impl RuntimeMessages {
     pub fn push(&self, message: impl Into<String>) {
         let message = message.into();
         let mut log = lock(&self.inner);
-        if log.messages.last() == Some(&message) {
+        if log
+            .messages
+            .last()
+            .is_some_and(|(_, existing)| existing == &message)
+        {
             return;
         }
-        log.messages.push(message);
+        let sequence = log.next_sequence;
+        log.next_sequence = log.next_sequence.wrapping_add(1);
+        log.messages.push((sequence, message));
         if log.messages.len() > 64 {
             let excess = log.messages.len() - 64;
             log.messages.drain(..excess);
@@ -54,14 +71,32 @@ impl RuntimeMessages {
 
     /// 返回最新的诊断消息。
     pub fn latest(&self) -> Option<String> {
-        lock(&self.inner).messages.last().cloned()
+        lock(&self.inner)
+            .messages
+            .last()
+            .map(|(_, message)| message.clone())
     }
 
     /// 返回最多最近 `count` 条诊断消息，最旧的在前。
     pub fn recent(&self, count: usize) -> Vec<String> {
         let log = lock(&self.inner);
         let start = log.messages.len().saturating_sub(count);
-        log.messages[start..].to_vec()
+        log.messages[start..]
+            .iter()
+            .map(|(_, message)| message.clone())
+            .collect()
+    }
+
+    /// 返回序号大于 `after_sequence` 的消息及其序号，最旧的在前。
+    ///
+    /// 消息日志只保留最近 64 条，较早的消息可能已经不存在。
+    pub fn since(&self, after_sequence: u64) -> Vec<(u64, String)> {
+        let log = lock(&self.inner);
+        log.messages
+            .iter()
+            .filter(|(sequence, _)| *sequence > after_sequence)
+            .cloned()
+            .collect()
     }
 
     /// 返回消息日志的修订号，仅在添加消息时变化。
@@ -750,6 +785,26 @@ mod tests {
 
         assert_eq!(messages.revision(), revision);
         assert_eq!(messages.recent(2), ["Copied curl command"]);
+    }
+
+    #[test]
+    fn runtime_messages_since_returns_new_sequences() {
+        let messages = RuntimeMessages::new();
+        messages.push("first");
+        messages.push("second");
+        let since: Vec<(u64, String)> = messages.since(0);
+        assert_eq!(
+            since
+                .iter()
+                .map(|(_, message)| message.as_str())
+                .collect::<Vec<_>>(),
+            ["first", "second"]
+        );
+        let last_sequence = since.last().unwrap().0;
+        messages.push("third");
+        let since = messages.since(last_sequence);
+        assert_eq!(since.len(), 1);
+        assert_eq!(since[0].1, "third");
     }
 
     #[test]

@@ -15,7 +15,7 @@ use tokio::net::{TcpListener, TcpStream};
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn forward_http_proxy_captures_a_request_and_response() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
     let upstream = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let upstream_addr = upstream.local_addr().unwrap();

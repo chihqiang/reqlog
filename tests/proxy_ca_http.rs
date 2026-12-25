@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use reqlog::config::ProxyDirection;
-use reqlog::config::listen::{HTTP_PORT, SOCKS_PORT};
+use reqlog::defs::ProxyDirection;
+use reqlog::defs::listen::{HTTP_PORT, SOCKS_PORT};
 use reqlog::proxy::ProxyActivity;
 use reqlog::proxy::ca_http::{CaHttpConfig, start_ca_http};
 use reqlog::session::RuntimeMessages;

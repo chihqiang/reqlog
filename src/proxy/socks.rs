@@ -8,7 +8,7 @@ use fast_socks5::util::target_addr::TargetAddr;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream, lookup_host};
 
-use crate::config::policy::UPSTREAM_CONNECT_TIMEOUT;
+use crate::defs::policy::UPSTREAM_CONNECT_TIMEOUT;
 use crate::proxy::activity::ProxyActivity;
 use crate::proxy::upstream::connect_via_http_proxy;
 use crate::session::RuntimeMessages;
@@ -142,7 +142,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::listen::HTTP_PORT;
+    use crate::defs::listen::HTTP_PORT;
 
     #[test]
     fn unspecified_http_proxy_address_uses_loopback() {

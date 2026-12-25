@@ -406,7 +406,7 @@ mod tests {
 
     fn initialized_data_dir() -> (tempfile::TempDir, DataDir) {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         init::initialize(&data_dir, false).unwrap();
         (temporary, data_dir)
     }
@@ -478,7 +478,7 @@ mod tests {
     #[test]
     fn status_requires_initialization() {
         let temporary = tempfile::tempdir().unwrap();
-        let data_dir = DataDir::new(crate::config::paths::data_dir_path_in(temporary.path()));
+        let data_dir = DataDir::new(crate::defs::paths::data_dir_path_in(temporary.path()));
         let backend = FakeBackend::new(TrustState::Trusted);
 
         let error = status_with(&data_dir, &backend).unwrap_err();
