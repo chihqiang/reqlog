@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use regex::{Regex, RegexBuilder};
 
-use crate::config::limits::{FILTER_MATCH_CACHE_LIMIT, SEARCH_TEXT_CACHE_BYTES};
+use crate::defs::limits::{FILTER_MATCH_CACHE_LIMIT, SEARCH_TEXT_CACHE_BYTES};
 use crate::record::{Body, Header, Record};
 use crate::session::LiveSession;
 

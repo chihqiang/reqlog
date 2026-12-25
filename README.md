@@ -59,6 +59,12 @@ cargo build --release
 # IP 模式：先显示接入引导，由其他设备或 app 把 HTTP 代理指向本机
 ./target/release/reqlog tui --mode ip
 
+# 无界面捕获：不进入 TUI，按行输出捕获的请求 JSON（默认 stdout，可用 --output 写入文件）
+./target/release/reqlog capture --mode ip
+
+# 按条件筛选：只输出 content:json 的请求
+./target/release/reqlog capture --filter 'content:json'
+
 # 删除全部 reqlog 数据，并移除当前 CA 的系统信任
 ./target/release/reqlog reset
 ```
@@ -117,7 +123,7 @@ CA 也可以手动导入客户端。下载证书不等于信任：必须把 CA �
 - `/`：编辑过滤条件（详情中会先返回列表）；输入中 `Enter` 结束编辑并保留条件，`Esc` 清空并退出编辑。过滤只影响显示，不修改会话。
 - `f`：在列表视图循环切换过滤预设（all / errors / pending / slow / 4xx / 5xx）。
 - `e`：打开 Export / Copy 菜单；菜单内 `↑`/`↓`（或 `j`/`k`）选择、`Enter` 执行、数字键 `1`–`6` 直接执行对应项、`Esc`/`q` 取消。菜单项：复制响应体、响应头、请求体或完整请求+响应文本；保存请求体/响应体到当前目录 `reqlog-<id>-<request|response>.body`（保存的是解码/解压后的字节；二进制正文复制会提示改用保存）。
-- 列表中 `↑`/`↓`、`j`/`k`、`PgUp`/`PgDn`、`Home`/`End` 选择/翻页，`Enter` 打开详情，`Esc` 清除已应用的搜索；终端较窄时会自动隐藏次要列。
+- 列表中 `↑`/`↓`、`j`/`k`、`PgUp`/`PgDn`、`Home`/`End` 选择/翻页，`Enter` 打开详情，`Esc` 清除已应用的搜索；终端较窄时会自动隐藏次要列。`TYPE` 列按连接类型与响应 `Content-Type`（缺失时回退请求头）显示 `JSON`、`XML`、`DOC`（HTML）、`FORM`、`TEXT`、`BIN`、`WS` 或 `TUN`。
 - 详情中 `←`/`→`、`h`/`l`、`Tab`/`Shift-Tab` 切换标签页（Structured 面板激活 JSON 树时，`←`/`→`、`h`/`l` 改为折叠/展开或父子移动，仍可用 `Tab`/`Shift-Tab` 切换标签页），`↑`/`↓`（或 `j`/`k`）、`PgUp`/`PgDn`、`Home`/`End` 滚动（长行默认按终端宽度折行，翻页按当前视口高度），`Esc` 返回列表。
 - 详情中 `w` 切换自动换行/不换行，不换行时 `H`/`L` 横向滚动；`[` / `]` 查看上一条/下一条记录并保持当前标签页与换行模式。
 - WebSocket 面板：非 WebSocket 记录的标签页灰显为 `WebSocket (n/a)`；消息帧头按方向着色（客户端→服务端 / 服务端→客户端），`↑`/`↓`（或 `j`/`k`）选择单帧并用 `>` 标记（自动滚动到该帧），`d` 循环方向过滤 `all / client → server / server → client`，`p` 复制选中帧负载文本（二进制帧为十六进制预览）。
@@ -126,7 +132,7 @@ CA 也可以手动导入客户端。下载证书不等于信任：必须把 CA �
 - `s`：搜索。列表中搜索请求的 URL、方法、状态、headers、body 和 WebSocket 消息，并在列表单元格中高亮匹配片段；详情中在当前标签页内高亮匹配并可用 `n`/`N` 跳到下一个/上一个匹配，底部显示 `match 当前/总数`。搜索输入中按 `↑`/`↓` 召回历史查询（超过最新一条后恢复原草稿）；`Ctrl-T` 切换区分大小写（状态栏显示 `[Aa]`），`Ctrl-R` 切换正则模式（显示 `[.*]`，正则按字段逐个匹配使 `^`/`$` 作用于字段）；无效正则会显示错误并暂时禁用搜索过滤。`Enter` 应用并记录搜索历史，`Esc` 清除。
 - 过滤和搜索输入支持 `←`/`→`、`Home`/`End` 移动光标，`Backspace`/`Delete` 删除字符，`Ctrl-U` 清空整行、`Ctrl-W` 删除前一个词，并支持粘贴多字符文本。
 
-过滤支持 `method:<METHOD>`、`status:<CODE|4xx|400-499>`、`host:<HOST>`、`url:<TEXT>`、`size:<比较>（如 >1mb）`、`duration:<比较>（如 >=500ms）`、`state:<pending|completed|error>`、`header:<TEXT>`、`body:<TEXT>` 和裸词（等价于 `url:`）；任意条件前加 `!` 表示取反；多个条件为 AND，不区分大小写。
+过滤支持 `method:<METHOD>`、`status:<CODE|4xx|400-499>`、`host:<HOST>`、`url:<TEXT>`、`size:<比较>（如 >1mb）`、`duration:<比较>（如 >=500ms）`、`state:<pending|completed|error>`、`content:<json|xml|doc|form|text|bin|ws|tun|unknown>`、`header:<TEXT>`、`body:<TEXT>` 和裸词（等价于 `url:`）；任意条件前加 `!` 表示取反；多个条件为 AND，不区分大小写。
 
 ## 详情与结构化查看
 

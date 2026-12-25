@@ -6,8 +6,8 @@
 pub mod ca;
 /// 命令行解析、命令分发与各命令实现。
 pub mod cmd;
-/// 内置默认值、模式、路径与校验。
-pub mod config;
+/// 内置常量、枚举、路径与校验。
+pub mod defs;
 /// 正向/反向传输与捕获。
 pub mod proxy;
 /// 捕获记录模型。

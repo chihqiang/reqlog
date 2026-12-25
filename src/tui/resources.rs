@@ -4,7 +4,7 @@ use sysinfo::{
     CpuRefreshKind, MemoryRefreshKind, Pid, ProcessRefreshKind, ProcessesToUpdate, System,
 };
 
-use crate::config::limits::RESOURCE_SAMPLE_INTERVAL;
+use crate::defs::limits::RESOURCE_SAMPLE_INTERVAL;
 
 /// 系统与当前 reqlog 进程的资源占用快照。
 #[derive(Debug, Clone, PartialEq, Default)]

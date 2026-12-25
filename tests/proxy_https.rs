@@ -159,7 +159,7 @@ async fn spawn_http_connect_proxy() -> std::net::SocketAddr {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn https_mitm_captures_an_inner_request() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
 
     let upstream_port = spawn_https_target().await;
@@ -239,7 +239,7 @@ async fn https_mitm_captures_an_inner_request() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn https_mitm_uses_http_upstream_proxy() {
     let temporary = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::new(reqlog::config::paths::data_dir_path_in(temporary.path()));
+    let data_dir = DataDir::new(reqlog::defs::paths::data_dir_path_in(temporary.path()));
     init::initialize(&data_dir, false).unwrap();
 
     let upstream_port = spawn_https_target().await;

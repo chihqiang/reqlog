@@ -6,7 +6,7 @@ use std::thread::{self, JoinHandle};
 
 use anyhow::{Context, Result};
 
-use crate::config::AccessMode;
+use crate::defs::AccessMode;
 use crate::record::Record;
 use crate::session::{AutosaveCommand, RuntimeMessages};
 use crate::storage::session::{compact_session_file, session_record_line};

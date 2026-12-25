@@ -16,8 +16,8 @@ use hudsucker::{
 use hyper::header::{HeaderName, HeaderValue, UPGRADE};
 use hyper_util::client::legacy::Error as UpstreamError;
 
-use crate::config::limits::MAX_WEBSOCKET_MESSAGES;
-use crate::config::{SSL_ACTION, SslAction};
+use crate::defs::limits::MAX_WEBSOCKET_MESSAGES;
+use crate::defs::{SSL_ACTION, SslAction};
 use crate::proxy::activity::ProxyActivity;
 use crate::proxy::body_capture::{BodyPart, BodyState, capture_hudsucker_body};
 use crate::proxy::websocket_bridge::{UPSTREAM_AUTHORITY_HEADER, UPSTREAM_SCHEME_HEADER};

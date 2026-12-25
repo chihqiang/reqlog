@@ -15,8 +15,9 @@ use super::resources::{ResourceStats, percent};
 use super::theme::{
     dim_style, duration_style, list_search_style, method_style, state_style, status_style,
 };
-use crate::config::AccessMode;
-use crate::config::limits::{SLOW_REQUEST_MS, VERY_SLOW_REQUEST_MS};
+use crate::defs::AccessMode;
+use crate::defs::ContentKind;
+use crate::defs::limits::{SLOW_REQUEST_MS, VERY_SLOW_REQUEST_MS};
 use crate::proxy::ProxyActivitySnapshot;
 use crate::record::{ConnectionType, RecordSummary};
 
@@ -237,6 +238,7 @@ enum ListColumn {
     Method,
     Target,
     Status,
+    Type,
     State,
     Connect,
     Duration,
@@ -249,6 +251,7 @@ impl ListColumn {
             Self::Method => "METHOD",
             Self::Target => "TARGET",
             Self::Status => "STATUS",
+            Self::Type => "TYPE",
             Self::State => "STATE",
             Self::Connect => "CONNECT",
             Self::Duration => "DURATION",
@@ -261,6 +264,7 @@ impl ListColumn {
             Self::Method => 7,
             Self::Target => 12,
             Self::Status => 6,
+            Self::Type => 4,
             Self::State => 9,
             Self::Connect => 8,
             Self::Duration => 9,
@@ -280,6 +284,7 @@ impl ListColumn {
 fn list_columns(width: u16) -> Vec<ListColumn> {
     let mut columns = vec![ListColumn::Method, ListColumn::Target, ListColumn::Status];
     for optional in [
+        ListColumn::Type,
         ListColumn::State,
         ListColumn::Connect,
         ListColumn::Duration,
@@ -326,7 +331,23 @@ fn visible_row_range(len: usize, state: &TableState, height: usize) -> (usize, u
     (start, end)
 }
 
-/// 绘制请求列表：无匹配记录时显示提示，否则构建带方法、状态、连接类型和尺寸样式的表格。
+/// 返回列表 TYPE 列按内容类别区分的前景色样式。
+fn content_kind_style(kind: ContentKind) -> Style {
+    match kind {
+        ContentKind::Json => Style::default().fg(Color::LightGreen),
+        ContentKind::Xml => Style::default().fg(Color::Yellow),
+        ContentKind::Doc => Style::default().fg(Color::LightBlue),
+        ContentKind::Form => Style::default().fg(Color::Cyan),
+        ContentKind::WebSocket => Style::default()
+            .fg(Color::Magenta)
+            .add_modifier(Modifier::BOLD),
+        ContentKind::Tunnel => Style::default().fg(Color::Yellow),
+        ContentKind::Text | ContentKind::Binary => Style::default().fg(Color::Gray),
+        ContentKind::Unknown => dim_style(),
+    }
+}
+
+/// 绘制请求列表：无匹配记录时显示提示，否则构建带方法、状态、内容类型、连接类型和尺寸样式的表格。
 fn draw_list(
     frame: &mut Frame<'_>,
     area: Rect,
@@ -384,6 +405,11 @@ fn draw_list(
                     )),
                     None => Cell::from(Line::from(Span::styled("-", dim_style()))),
                 },
+                ListColumn::Type => Cell::from(highlighted_owned_line(
+                    row.content_kind.label().to_owned(),
+                    content_kind_style(row.content_kind),
+                    search_query,
+                )),
                 ListColumn::State => Cell::from(highlighted_owned_line(
                     row.state.to_string(),
                     state_style(row.state),
@@ -1261,7 +1287,7 @@ fn help_lines() -> Vec<Line<'static>> {
         Line::from(vec![
             heading("Filter"),
             Span::raw(
-                "  method: status:(code/4xx/range) host: url: size: duration: state: header: body: word  !negate AND case-insensitive",
+                "  method: status:(code/4xx/range) host: url: size: duration: state: content:(json/xml/doc/form/text/bin/ws/tun) header: body: word  !negate AND case-insensitive",
             ),
         ]),
     ]
@@ -1289,11 +1315,13 @@ mod tests {
     use ratatui::backend::TestBackend;
 
     use super::*;
-    use crate::config::AccessMode;
-    use crate::config::ProxyDirection;
-    use crate::config::listen::{CA_HTTP_PORT, HTTP_PORT, IP_LISTEN, SOCKS_PORT, SYSTEM_LISTEN};
+    use crate::defs::AccessMode;
+    use crate::defs::ProxyDirection;
+    use crate::defs::listen::{CA_HTTP_PORT, HTTP_PORT, IP_LISTEN, SOCKS_PORT, SYSTEM_LISTEN};
     use crate::proxy::ProxyActivity;
-    use crate::record::{ConnectionType, Direction, Record, RecordState, RequestData, Timing};
+    use crate::record::{
+        ConnectionType, Direction, Record, RecordState, RequestData, ResponseData, Timing,
+    };
     use crate::session::{LiveSession, RuntimeMessages};
     use crate::tui::app::{GuideAddress, GuideSource, KeyAction};
     use crate::tui::detail_style;
@@ -1607,9 +1635,9 @@ mod tests {
         let guide = render_ip_guide(
             GuideSource {
                 proxy_addr: IP_LISTEN,
-                socks_addr: Some(crate::config::listen::IP_SOCKS_LISTEN),
+                socks_addr: Some(crate::defs::listen::IP_SOCKS_LISTEN),
                 direction: ProxyDirection::Forward,
-                ca_addr: Some(crate::config::listen::CA_HTTP_LISTEN),
+                ca_addr: Some(crate::defs::listen::CA_HTTP_LISTEN),
                 ca_error: None,
                 http3_addr: None,
                 ca_fingerprint_sha256: "00".repeat(32),
@@ -1678,9 +1706,9 @@ mod tests {
         let guide = render_ip_guide(
             GuideSource {
                 proxy_addr: IP_LISTEN,
-                socks_addr: Some(crate::config::listen::IP_SOCKS_LISTEN),
+                socks_addr: Some(crate::defs::listen::IP_SOCKS_LISTEN),
                 direction: ProxyDirection::Forward,
-                ca_addr: Some(crate::config::listen::CA_HTTP_LISTEN),
+                ca_addr: Some(crate::defs::listen::CA_HTTP_LISTEN),
                 ca_error: None,
                 http3_addr: None,
                 ca_fingerprint_sha256: "00".repeat(32),
@@ -1772,7 +1800,7 @@ mod tests {
         wide_terminal.draw(|frame| draw(frame, &mut app)).unwrap();
         let wide = screen_text(&wide_terminal);
         for header in [
-            "METHOD", "TARGET", "STATUS", "STATE", "CONNECT", "DURATION", "SIZE",
+            "METHOD", "TARGET", "STATUS", "TYPE", "STATE", "CONNECT", "DURATION", "SIZE",
         ] {
             assert!(wide.contains(header), "missing {header} at width 100");
         }
@@ -1783,10 +1811,52 @@ mod tests {
         assert!(narrow.contains("METHOD"));
         assert!(narrow.contains("TARGET"));
         assert!(narrow.contains("STATUS"));
-        assert!(narrow.contains("CONNECT"));
+        assert!(narrow.contains("TYPE"));
+        assert!(!narrow.contains("CONNECT"));
         assert!(!narrow.contains("STATE"));
         assert!(!narrow.contains("DURATION"));
         assert!(!narrow.contains("SIZE"));
+    }
+
+    #[test]
+    fn list_type_column_shows_content_kind() {
+        let session = Arc::new(LiveSession::new(
+            10,
+            u64::MAX,
+            true,
+            None,
+            RuntimeMessages::new(),
+        ));
+        let mut json = record("json", "GET", "http://example.com/api");
+        json.state = RecordState::Completed;
+        json.response = Some(ResponseData {
+            status_code: 200,
+            headers: vec![crate::record::Header {
+                name: "Content-Type".to_owned(),
+                value: "application/json".to_owned(),
+            }],
+            body: None,
+        });
+        let mut websocket = record("ws", "GET", "http://example.com/socket");
+        websocket.connection_type = ConnectionType::WebSocket;
+        websocket.state = RecordState::Completed;
+        session.start_record(json).unwrap();
+        session.start_record(websocket).unwrap();
+        let mut app = App::new(
+            AccessMode::System,
+            SYSTEM_LISTEN.to_string(),
+            session,
+            RuntimeMessages::new(),
+            None,
+            Some("reqlog".to_owned()),
+        );
+        let mut terminal = Terminal::new(TestBackend::new(100, 20)).unwrap();
+        terminal.draw(|frame| draw(frame, &mut app)).unwrap();
+
+        let text = screen_text(&terminal);
+        assert!(text.contains("TYPE"));
+        assert!(text.contains("JSON"));
+        assert!(text.contains("WS"));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::config::limits::{SLOW_REQUEST_MS, VERY_SLOW_REQUEST_MS};
+use crate::defs::limits::{SLOW_REQUEST_MS, VERY_SLOW_REQUEST_MS};
 use crate::record::{RecordState, RecordSummary};
 
 /// 单个主机的聚合统计。
@@ -109,6 +109,7 @@ impl SessionStats {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::defs::ContentKind;
     use crate::record::{ConnectionType, RecordSummary};
 
     fn summary(
@@ -127,6 +128,7 @@ mod tests {
             status: Some(200),
             state,
             connection_type: ConnectionType::Http,
+            content_kind: ContentKind::Unknown,
             duration_ms,
             response_size,
         })

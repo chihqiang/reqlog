@@ -3,7 +3,7 @@ use std::process::ExitCode;
 
 use anyhow::Context;
 
-use crate::config::AccessMode;
+use crate::defs::AccessMode;
 use crate::proxy::upstream::UpstreamProxy;
 use crate::storage::DataDir;
 use crate::storage::session::resolve_load_session;
