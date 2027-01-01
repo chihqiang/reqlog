@@ -381,6 +381,7 @@ async fn socks_proxy_captures_wss_handshake_and_bidirectional_messages() {
         listener: socks_listener,
         http_proxy: wildcard_http_proxy,
         intercept_ports: vec![upstream_port],
+        bridge_all: false,
         messages: RuntimeMessages::new(),
         activity: reqlog::proxy::ProxyActivity::default(),
     });
@@ -466,6 +467,7 @@ async fn ws_capture_uses_socks5_upstream_proxy() {
         listener: socks_listener,
         http_proxy: "127.0.0.1:1".parse().unwrap(),
         intercept_ports: Vec::new(),
+        bridge_all: false,
         messages: RuntimeMessages::new(),
         activity: reqlog::proxy::ProxyActivity::default(),
     });

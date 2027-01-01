@@ -7,6 +7,8 @@ mod capture;
 pub mod forward;
 /// IP 模式接入引导与 CA 下载服务的地址选择。
 pub mod net;
+/// 不解密 HTTPS、不依赖 CA 的直通正向代理。
+pub mod passthrough;
 /// 反向代理模式：将请求转发到已配置的上游。
 pub mod reverse;
 /// HTTP/3（QUIC）反向代理入口。

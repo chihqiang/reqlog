@@ -50,6 +50,8 @@ pub fn run(
             save_session,
             upstream: upstream.clone(),
             recording: initial_recording(mode),
+            decrypt: true,
+            announce_session: true,
         },
     )?;
     let listen_label = listen_addr.to_string();

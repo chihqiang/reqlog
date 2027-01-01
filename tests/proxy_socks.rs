@@ -24,6 +24,7 @@ async fn socks_proxy_tunnels_ports_without_http_interception() {
         listener: socks_listener,
         http_proxy: "127.0.0.1:1".parse().unwrap(),
         intercept_ports: Vec::new(),
+        bridge_all: false,
         messages: RuntimeMessages::new(),
         activity: reqlog::proxy::ProxyActivity::default(),
     });

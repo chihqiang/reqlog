@@ -183,10 +183,17 @@ pub(crate) fn render_ip_guide(
                 .to_owned(),
         );
     }
-    warnings.push(
-        "The IP-mode proxy and CA download service are reachable over the network and have no authentication; use them only on a trusted network."
-            .to_owned(),
-    );
+    if source.ca_addr.is_some() {
+        warnings.push(
+            "The IP-mode proxy and CA download service are reachable over the network and have no authentication; use them only on a trusted network."
+                .to_owned(),
+        );
+    } else {
+        warnings.push(
+            "The IP-mode proxy is reachable over the network and has no authentication; use it only on a trusted network."
+                .to_owned(),
+        );
+    }
     let qr_proxy_lines = match qr_lines(&proxy_url) {
         Ok(lines) => lines,
         Err(error) => {

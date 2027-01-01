@@ -21,6 +21,7 @@ use crate::proxy::ProxyActivity;
 use crate::proxy::ProxyError;
 use crate::proxy::ca_http;
 use crate::proxy::forward::{ForwardConfig, start_forward_proxy};
+use crate::proxy::passthrough::{PassthroughConfig, start_passthrough_proxy};
 use crate::proxy::reverse::start_reverse_proxy;
 use crate::proxy::reverse_http3::{ReverseHttp3Config, start_reverse_http3};
 use crate::proxy::socks::{SocksProxyConfig, start_socks_proxy};
@@ -90,6 +91,10 @@ pub(crate) struct StartOptions {
     pub(crate) upstream: Option<UpstreamProxy>,
     /// 会话是否在启动后立即开始录制。
     pub(crate) recording: bool,
+    /// 是否启用 HTTPS 解密（需要 CA）；关闭时 CONNECT 流量按隧道直通转发且不依赖 CA。
+    pub(crate) decrypt: bool,
+    /// 是否把新会话提示写入运行时消息。
+    pub(crate) announce_session: bool,
 }
 
 /// 已启动的代理运行时，由 TUI 与无界面命令共享。
@@ -151,8 +156,19 @@ pub(crate) fn start_proxy(
         save_session,
         upstream,
         recording,
+        decrypt,
+        announce_session,
     } = options;
-    ensure_initialized(data_dir)?;
+    if !decrypt {
+        data_dir.ensure_layout().map_err(|error| {
+            TuiError::Io(io::Error::other(format!(
+                "failed to prepare data directory {}: {error}",
+                data_dir.root().display()
+            )))
+        })?;
+    } else {
+        ensure_initialized(data_dir)?;
+    }
     validate_mode(mode)?;
 
     let messages = RuntimeMessages::new();
@@ -164,11 +180,20 @@ pub(crate) fn start_proxy(
             "Upstream TLS certificate verification is disabled; use this only in a trusted test environment.",
         );
     }
-    let prepared_ca = ensure_ca(data_dir)?;
-    if prepared_ca.generated {
-        messages.push("The CA was generated automatically; clients must explicitly trust it.");
-    }
-    let ca_trust_notice = ca_trust_notice(data_dir);
+    let prepared_ca = if !decrypt {
+        None
+    } else {
+        let prepared_ca = ensure_ca(data_dir)?;
+        if prepared_ca.generated {
+            messages.push("The CA was generated automatically; clients must explicitly trust it.");
+        }
+        Some(prepared_ca)
+    };
+    let ca_trust_notice = if !decrypt {
+        None
+    } else {
+        ca_trust_notice(data_dir)
+    };
 
     let listen_addr = match mode {
         AccessMode::System => SYSTEM_LISTEN,
@@ -180,7 +205,7 @@ pub(crate) fn start_proxy(
     let mut ca_listener = None;
     let mut ca_addr = None;
     let mut ca_error = None;
-    if mode == AccessMode::Ip {
+    if mode == AccessMode::Ip && decrypt {
         let address = CA_HTTP_LISTEN;
         ca_addr = Some(address);
         match runtime.block_on(TcpListener::bind(address)) {
@@ -208,10 +233,12 @@ pub(crate) fn start_proxy(
         warning: session_warning,
     } = start_session(data_dir, mode, save_session, &messages);
     let autosave_handle = handle;
-    let session_notice = Some(if save_session {
-        format!("New session: {session_id}")
-    } else {
-        format!("New session: {session_id} (auto-save off)")
+    let session_notice = announce_session.then(|| {
+        if save_session {
+            format!("New session: {session_id}")
+        } else {
+            format!("New session: {session_id} (auto-save off)")
+        }
     });
     let sender = autosave_handle.as_ref().map(AutosaveHandle::sender);
     let session = Arc::new(LiveSession::new(
@@ -233,19 +260,36 @@ pub(crate) fn start_proxy(
         let _runtime_guard = runtime.enter();
         match mode {
             AccessMode::System => {
-                start_forward_proxy(
-                    proxy_listener,
-                    ForwardConfig {
-                        session: Arc::clone(&session),
-                        body_limit: BODY_BYTES,
-                        ca_certificate_pem: prepared_ca.certificate_pem.clone(),
-                        ca_private_key_pem: prepared_ca.private_key_pem.clone(),
-                        verify_tls: OUTBOUND_TLS_VERIFY,
-                        messages: messages.clone(),
-                        upstream: upstream.clone(),
-                        activity: activity.clone(),
-                    },
-                )?;
+                if !decrypt {
+                    start_passthrough_proxy(
+                        proxy_listener,
+                        PassthroughConfig {
+                            session: Arc::clone(&session),
+                            body_limit: BODY_BYTES,
+                            verify_tls: OUTBOUND_TLS_VERIFY,
+                            upstream: upstream.clone(),
+                            messages: messages.clone(),
+                            activity: activity.clone(),
+                        },
+                    )?;
+                } else {
+                    let ca = prepared_ca.as_ref().ok_or_else(|| {
+                        TuiError::Ca("CA is required when HTTPS decryption is enabled".to_owned())
+                    })?;
+                    start_forward_proxy(
+                        proxy_listener,
+                        ForwardConfig {
+                            session: Arc::clone(&session),
+                            body_limit: BODY_BYTES,
+                            ca_certificate_pem: ca.certificate_pem.clone(),
+                            ca_private_key_pem: ca.private_key_pem.clone(),
+                            verify_tls: OUTBOUND_TLS_VERIFY,
+                            messages: messages.clone(),
+                            upstream: upstream.clone(),
+                            activity: activity.clone(),
+                        },
+                    )?;
+                }
                 guide = None;
                 let (socks_addr, socks_listener) =
                     socks_binding.expect("system mode binds a SOCKS5 listener");
@@ -253,6 +297,7 @@ pub(crate) fn start_proxy(
                     listener: socks_listener,
                     http_proxy: listen_addr,
                     intercept_ports: SOCKS_INTERCEPT_PORTS.to_vec(),
+                    bridge_all: !decrypt,
                     messages: messages.clone(),
                     activity: activity.clone(),
                 });
@@ -263,30 +308,53 @@ pub(crate) fn start_proxy(
             AccessMode::Ip => {
                 match PROXY_DIRECTION {
                     ProxyDirection::Forward => {
-                        start_forward_proxy(
-                            proxy_listener,
-                            ForwardConfig {
-                                session: Arc::clone(&session),
-                                body_limit: BODY_BYTES,
-                                ca_certificate_pem: prepared_ca.certificate_pem.clone(),
-                                ca_private_key_pem: prepared_ca.private_key_pem.clone(),
-                                verify_tls: OUTBOUND_TLS_VERIFY,
-                                messages: messages.clone(),
-                                upstream: upstream.clone(),
-                                activity: activity.clone(),
-                            },
-                        )?;
+                        if !decrypt {
+                            start_passthrough_proxy(
+                                proxy_listener,
+                                PassthroughConfig {
+                                    session: Arc::clone(&session),
+                                    body_limit: BODY_BYTES,
+                                    verify_tls: OUTBOUND_TLS_VERIFY,
+                                    upstream: upstream.clone(),
+                                    messages: messages.clone(),
+                                    activity: activity.clone(),
+                                },
+                            )?;
+                        } else {
+                            let ca = prepared_ca.as_ref().ok_or_else(|| {
+                                TuiError::Ca(
+                                    "CA is required when HTTPS decryption is enabled".to_owned(),
+                                )
+                            })?;
+                            start_forward_proxy(
+                                proxy_listener,
+                                ForwardConfig {
+                                    session: Arc::clone(&session),
+                                    body_limit: BODY_BYTES,
+                                    ca_certificate_pem: ca.certificate_pem.clone(),
+                                    ca_private_key_pem: ca.private_key_pem.clone(),
+                                    verify_tls: OUTBOUND_TLS_VERIFY,
+                                    messages: messages.clone(),
+                                    upstream: upstream.clone(),
+                                    activity: activity.clone(),
+                                },
+                            )?;
+                        }
                         let (_, socks_listener) =
                             socks_binding.expect("forward IP mode binds a SOCKS5 listener");
                         start_socks_proxy(SocksProxyConfig {
                             listener: socks_listener,
                             http_proxy: listen_addr,
                             intercept_ports: SOCKS_INTERCEPT_PORTS.to_vec(),
+                            bridge_all: !decrypt,
                             messages: messages.clone(),
                             activity: activity.clone(),
                         });
                     }
                     ProxyDirection::Reverse => {
+                        let ca = prepared_ca.as_ref().ok_or_else(|| {
+                            TuiError::Ca("CA is required for the reverse proxy".to_owned())
+                        })?;
                         start_reverse_proxy(
                             proxy_listener,
                             Arc::clone(&session),
@@ -305,8 +373,8 @@ pub(crate) fn start_proxy(
                                     preserve_host: REVERSE_PRESERVE_HOST,
                                     verify_tls: OUTBOUND_TLS_VERIFY,
                                     body_limit: BODY_BYTES,
-                                    ca_certificate_pem: prepared_ca.certificate_pem.clone(),
-                                    ca_private_key_pem: prepared_ca.private_key_pem.clone(),
+                                    ca_certificate_pem: ca.certificate_pem.clone(),
+                                    ca_private_key_pem: ca.private_key_pem.clone(),
                                     messages: messages.clone(),
                                 },
                             )?;
@@ -314,6 +382,10 @@ pub(crate) fn start_proxy(
                     }
                 }
                 let bound = ca_listener.is_some();
+                let ca_fingerprint_sha256 = prepared_ca
+                    .as_ref()
+                    .map(|ca| ca.fingerprint_sha256.clone())
+                    .unwrap_or_default();
                 let guide_info = build_ip_guide(
                     listen_addr,
                     socks_addr,
@@ -321,14 +393,17 @@ pub(crate) fn start_proxy(
                     ca_addr.filter(|_| bound),
                     ca_error,
                     http3_addr,
-                    prepared_ca.fingerprint_sha256.clone(),
+                    ca_fingerprint_sha256,
                 );
                 if let Some(listener) = ca_listener {
+                    let ca = prepared_ca.as_ref().ok_or_else(|| {
+                        TuiError::Ca("CA is required for the CA download service".to_owned())
+                    })?;
                     ca_http::start_ca_http(
                         listener,
                         ca_http::CaHttpConfig {
-                            certificate_pem: prepared_ca.certificate_pem.as_bytes().to_vec(),
-                            fingerprint_sha256: prepared_ca.fingerprint_sha256.clone(),
+                            certificate_pem: ca.certificate_pem.as_bytes().to_vec(),
+                            fingerprint_sha256: ca.fingerprint_sha256.clone(),
                             direction: PROXY_DIRECTION,
                             http_port: listen_addr.port(),
                             socks_port: socks_addr.map(|address| address.port()),

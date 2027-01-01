@@ -30,6 +30,7 @@ const BODY_ENCODING_BASE64: &str = "base64";
 pub fn run_command(
     mode: AccessMode,
     upstream: Option<String>,
+    decrypt: bool,
     output: Option<PathBuf>,
     filter: Option<String>,
 ) -> anyhow::Result<ExitCode> {
@@ -50,6 +51,8 @@ pub fn run_command(
             save_session: false,
             upstream,
             recording: true,
+            decrypt,
+            announce_session: false,
         },
     )?;
     let RunningProxy {
@@ -66,17 +69,17 @@ pub fn run_command(
         ..
     } = running;
 
-    print_startup(
+    print_startup(StartupInfo {
         mode,
+        decrypt,
         listen_addr,
         socks_addr,
-        guide.as_ref(),
-        system_proxy_status.as_deref(),
-        output.as_deref(),
-        filter_expression.as_deref(),
-    );
+        guide: guide.as_ref(),
+        system_proxy_status: system_proxy_status.as_deref(),
+    });
     let mut last_sequence = 0;
     print_new_messages(&messages, &mut last_sequence);
+    print_output_info(output.as_deref(), filter_expression.as_deref());
 
     let mut handled = HashSet::new();
     let mut last_revision = u64::MAX;
@@ -127,16 +130,28 @@ pub fn run_command(
     }
 }
 
-fn print_startup(
+struct StartupInfo<'a> {
     mode: AccessMode,
+    decrypt: bool,
     listen_addr: SocketAddr,
     socks_addr: Option<SocketAddr>,
-    guide: Option<&GuideInfo>,
-    system_proxy_status: Option<&str>,
-    output_path: Option<&Path>,
-    filter: Option<&str>,
-) {
+    guide: Option<&'a GuideInfo>,
+    system_proxy_status: Option<&'a str>,
+}
+
+fn print_startup(info: StartupInfo<'_>) {
+    let StartupInfo {
+        mode,
+        decrypt,
+        listen_addr,
+        socks_addr,
+        guide,
+        system_proxy_status,
+    } = info;
     eprintln!("reqlog capture running (mode: {mode})");
+    if !decrypt {
+        eprintln!("HTTPS decryption: off (no CA; CONNECT traffic is tunneled)");
+    }
     match guide {
         Some(guide) => {
             eprintln!("{}", guide.proxy_usage);
@@ -147,7 +162,9 @@ fn print_startup(
             if let Some(url) = &guide.ca_url {
                 eprintln!("CA download: {url}");
             }
-            eprintln!("CA SHA-256: {}", guide.ca_fingerprint_sha256);
+            if !guide.ca_fingerprint_sha256.is_empty() {
+                eprintln!("CA SHA-256: {}", guide.ca_fingerprint_sha256);
+            }
             if let Some(command) = &guide.proxy_env_command {
                 for line in command.lines() {
                     eprintln!("{line}");
@@ -179,6 +196,9 @@ fn print_startup(
             }
         }
     }
+}
+
+fn print_output_info(output_path: Option<&Path>, filter: Option<&str>) {
     if let Some(path) = output_path {
         eprintln!("Writing JSONL records to {}", path.display());
     } else {
