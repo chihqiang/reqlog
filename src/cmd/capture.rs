@@ -148,13 +148,12 @@ fn print_startup(info: StartupInfo<'_>) {
         guide,
         system_proxy_status,
     } = info;
-    eprintln!("reqlog capture running (mode: {mode})");
-    if !decrypt {
-        eprintln!("HTTPS decryption: off (no CA; CONNECT traffic is tunneled)");
-    }
+    eprintln!(
+        "reqlog capture running (mode: {mode}, HTTPS decryption: {})",
+        if decrypt { "on" } else { "off" }
+    );
     match guide {
         Some(guide) => {
-            eprintln!("{}", guide.proxy_usage);
             eprintln!("HTTP proxy: {}", guide.proxy_url);
             if let Some(socks) = &guide.socks_label {
                 eprintln!("SOCKS5 proxy: {socks}");
@@ -165,29 +164,12 @@ fn print_startup(info: StartupInfo<'_>) {
             if !guide.ca_fingerprint_sha256.is_empty() {
                 eprintln!("CA SHA-256: {}", guide.ca_fingerprint_sha256);
             }
-            if let Some(command) = &guide.proxy_env_command {
-                for line in command.lines() {
-                    eprintln!("{line}");
-                }
-            }
-            if !guide.addresses.is_empty() {
-                let addresses = guide
-                    .addresses
-                    .iter()
-                    .map(|address| format!("{} ({})", address.ip, address.interface))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                eprintln!("Local addresses: {addresses}");
-            }
             if let Some(error) = &guide.ca_error {
                 eprintln!("CA download service error: {error}");
             }
-            for warning in &guide.warnings {
-                eprintln!("Warning: {warning}");
-            }
         }
         None => {
-            eprintln!("HTTP proxy: {listen_addr}");
+            eprintln!("HTTP proxy: http://{listen_addr}");
             if let Some(socks) = socks_addr {
                 eprintln!("SOCKS5 proxy: {socks}");
             }
