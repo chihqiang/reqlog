@@ -23,6 +23,7 @@ use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::time::timeout;
 
+use crate::defs::limits::TUNNEL_BUFFER_BYTES;
 use crate::defs::policy::UPSTREAM_CONNECT_TIMEOUT;
 use crate::proxy::activity::ProxyActivity;
 use crate::proxy::body_capture::{BodyPart, BodyState, capture_body_unsync};
@@ -110,6 +111,7 @@ pub fn start_passthrough_proxy(
         loop {
             match listener.accept().await {
                 Ok((stream, peer)) => {
+                    let _ = stream.set_nodelay(true);
                     let state = Arc::clone(&state);
                     tokio::spawn(async move {
                         let service = service_fn(move |request| {
@@ -217,7 +219,13 @@ async fn handle_connect(
         match on_upgrade.await {
             Ok(upgraded) => {
                 let mut upgraded = TokioIo::new(upgraded);
-                if let Err(error) = tokio::io::copy_bidirectional(&mut upgraded, &mut target).await
+                if let Err(error) = tokio::io::copy_bidirectional_with_sizes(
+                    &mut upgraded,
+                    &mut target,
+                    TUNNEL_BUFFER_BYTES,
+                    TUNNEL_BUFFER_BYTES,
+                )
+                .await
                 {
                     messages.push(format!("CONNECT {authority_text} tunnel error: {error}"));
                 }
@@ -434,11 +442,13 @@ fn status_response(status: StatusCode) -> Response<ProxyBody> {
 
 async fn connect_direct(host: &str, port: u16) -> std::io::Result<TcpStream> {
     let host = strip_brackets(host);
-    timeout(UPSTREAM_CONNECT_TIMEOUT, TcpStream::connect((host, port)))
+    let stream = timeout(UPSTREAM_CONNECT_TIMEOUT, TcpStream::connect((host, port)))
         .await
         .map_err(|_| {
             std::io::Error::new(std::io::ErrorKind::TimedOut, "direct connection timed out")
-        })?
+        })??;
+    stream.set_nodelay(true)?;
+    Ok(stream)
 }
 
 fn strip_brackets(host: &str) -> &str {

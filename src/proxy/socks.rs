@@ -8,6 +8,7 @@ use fast_socks5::util::target_addr::TargetAddr;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream, lookup_host};
 
+use crate::defs::limits::TUNNEL_BUFFER_BYTES;
 use crate::defs::policy::UPSTREAM_CONNECT_TIMEOUT;
 use crate::proxy::activity::ProxyActivity;
 use crate::proxy::upstream::connect_via_http_proxy;
@@ -45,6 +46,7 @@ pub fn start_socks_proxy(config: SocksProxyConfig) {
         loop {
             match listener.accept().await {
                 Ok((stream, peer)) => {
+                    let _ = stream.set_nodelay(true);
                     activity.record_socks_connection(peer);
                     let intercept_ports = intercept_ports.clone();
                     tokio::spawn(async move {
@@ -140,7 +142,13 @@ where
     let mut client = protocol
         .reply_success(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0))
         .await?;
-    tokio::io::copy_bidirectional(&mut client, &mut upstream).await?;
+    tokio::io::copy_bidirectional_with_sizes(
+        &mut client,
+        &mut upstream,
+        TUNNEL_BUFFER_BYTES,
+        TUNNEL_BUFFER_BYTES,
+    )
+    .await?;
     Ok(())
 }
 

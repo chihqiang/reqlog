@@ -6,7 +6,9 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 
+use fast_socks5::Socks5Command;
 use fast_socks5::client::{Config as Socks5Config, Socks5Stream};
+use fast_socks5::util::target_addr::ToTargetAddr;
 use hyper::Uri;
 use hyper_util::client::legacy::connect::Connected;
 use hyper_util::rt::TokioIo;
@@ -103,16 +105,20 @@ impl UpstreamProxy {
             }
             Self::Socks5 { host, port } => {
                 let proxy = resolve_first(host, *port).await?;
-                let mut config = Socks5Config::default();
-                config.set_connect_timeout(UPSTREAM_CONNECT_TIMEOUT);
-                let stream = Socks5Stream::connect(
-                    proxy,
-                    strip_brackets(target_host).to_owned(),
-                    target_port,
-                    config,
-                )
-                .await
-                .map_err(io::Error::other)?;
+                let stream = timeout(UPSTREAM_CONNECT_TIMEOUT, TcpStream::connect(proxy))
+                    .await
+                    .map_err(|_| {
+                        io::Error::new(io::ErrorKind::TimedOut, "SOCKS5 proxy connection timed out")
+                    })??;
+                stream.set_nodelay(true)?;
+                let target = (strip_brackets(target_host), target_port).to_target_addr()?;
+                let mut stream = Socks5Stream::use_stream(stream, None, Socks5Config::default())
+                    .await
+                    .map_err(io::Error::other)?;
+                stream
+                    .request(Socks5Command::TCPConnect, target)
+                    .await
+                    .map_err(io::Error::other)?;
                 Ok(UpstreamStream::socks(stream))
             }
         }
@@ -259,6 +265,7 @@ pub(super) async fn connect_via_http_proxy(
 ) -> io::Result<TcpStream> {
     let operation = async {
         let mut stream = TcpStream::connect(proxy).await?;
+        stream.set_nodelay(true)?;
         let request = format!("CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n\r\n");
         stream.write_all(request.as_bytes()).await?;
         let head = read_http_head(&mut stream).await?;

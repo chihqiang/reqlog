@@ -127,12 +127,15 @@ pub fn build_https_connector(
     verify_tls: bool,
 ) -> Result<HttpsConnector<HttpConnector>, ProxyError> {
     let config = build_tls_client_config(verify_tls)?;
+    let mut connector = HttpConnector::new();
+    connector.set_nodelay(true);
+    connector.enforce_http(false);
     Ok(HttpsConnectorBuilder::new()
         .with_tls_config(config)
         .https_or_http()
         .enable_http1()
         .enable_http2()
-        .build())
+        .wrap_connector(connector))
 }
 
 /// 构建通过指定上游代理转发请求的 HTTP/HTTPS 连接器。
