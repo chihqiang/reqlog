@@ -8,6 +8,7 @@ use fast_socks5::util::target_addr::TargetAddr;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream, lookup_host};
 
+use crate::defs::limits::TUNNEL_BUFFER_BYTES;
 use crate::defs::policy::UPSTREAM_CONNECT_TIMEOUT;
 use crate::proxy::activity::ProxyActivity;
 use crate::proxy::upstream::connect_via_http_proxy;
@@ -21,6 +22,8 @@ pub struct SocksProxyConfig {
     pub http_proxy: SocketAddr,
     /// 需要交给 HTTP 代理进行解码和捕获的目标端口。
     pub intercept_ports: Vec<u16>,
+    /// 为真时所有目标端口都交给 HTTP 代理转发（直通模式用于串接上游代理）。
+    pub bridge_all: bool,
     /// 运行时诊断信息。
     pub messages: RuntimeMessages,
     /// 客户端连通性统计。
@@ -34,6 +37,7 @@ pub fn start_socks_proxy(config: SocksProxyConfig) {
         listener,
         http_proxy,
         intercept_ports,
+        bridge_all,
         messages,
         activity,
     } = config;
@@ -42,10 +46,12 @@ pub fn start_socks_proxy(config: SocksProxyConfig) {
         loop {
             match listener.accept().await {
                 Ok((stream, peer)) => {
+                    let _ = stream.set_nodelay(true);
                     activity.record_socks_connection(peer);
                     let intercept_ports = intercept_ports.clone();
                     tokio::spawn(async move {
-                        let _ = handle_connection(stream, http_proxy, &intercept_ports).await;
+                        let _ = handle_connection(stream, http_proxy, &intercept_ports, bridge_all)
+                            .await;
                     });
                 }
                 Err(error) => {
@@ -73,6 +79,7 @@ async fn handle_connection(
     stream: TcpStream,
     http_proxy: SocketAddr,
     intercept_ports: &[u16],
+    bridge_all: bool,
 ) -> Result<(), SocksError> {
     let protocol = Socks5ServerProtocol::accept_no_auth(stream).await?;
     let (protocol, command, target) = protocol.read_command().await?;
@@ -87,7 +94,7 @@ async fn handle_connection(
         TargetAddr::Ip(address) => address.port(),
         TargetAddr::Domain(_, port) => *port,
     };
-    if intercept_ports.contains(&target_port) {
+    if bridge_all || intercept_ports.contains(&target_port) {
         bridge_through_http_proxy(protocol, http_proxy, &target).await
     } else {
         let target = match target {
@@ -135,7 +142,13 @@ where
     let mut client = protocol
         .reply_success(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0))
         .await?;
-    tokio::io::copy_bidirectional(&mut client, &mut upstream).await?;
+    tokio::io::copy_bidirectional_with_sizes(
+        &mut client,
+        &mut upstream,
+        TUNNEL_BUFFER_BYTES,
+        TUNNEL_BUFFER_BYTES,
+    )
+    .await?;
     Ok(())
 }
 

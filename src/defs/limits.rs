@@ -34,6 +34,8 @@ pub const BODY_PUBLISH_INTERVAL: Duration = Duration::from_millis(100);
 pub const BODY_PUBLISH_INTERVAL_SCALE_BYTES: usize = 512 * 1024;
 /// 通过 HTTP 上游代理建立 CONNECT 隧道时读取响应头的最大字节数。
 pub const MAX_UPSTREAM_CONNECT_HEAD_BYTES: usize = 16 * 1024;
+/// 直通隧道与 SOCKS5 桥接双向复制使用的缓冲区大小。
+pub const TUNNEL_BUFFER_BYTES: usize = 64 * 1024;
 /// TUI 列表搜索文本缓存的最大字节数。
 pub const SEARCH_TEXT_CACHE_BYTES: usize = 32 * 1024 * 1024;
 /// TUI 过滤条件匹配缓存的条目上限。

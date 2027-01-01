@@ -7,6 +7,8 @@ mod capture;
 pub mod forward;
 /// IP 模式接入引导与 CA 下载服务的地址选择。
 pub mod net;
+/// 不解密 HTTPS、不依赖 CA 的直通正向代理。
+pub mod passthrough;
 /// 反向代理模式：将请求转发到已配置的上游。
 pub mod reverse;
 /// HTTP/3（QUIC）反向代理入口。
@@ -125,12 +127,15 @@ pub fn build_https_connector(
     verify_tls: bool,
 ) -> Result<HttpsConnector<HttpConnector>, ProxyError> {
     let config = build_tls_client_config(verify_tls)?;
+    let mut connector = HttpConnector::new();
+    connector.set_nodelay(true);
+    connector.enforce_http(false);
     Ok(HttpsConnectorBuilder::new()
         .with_tls_config(config)
         .https_or_http()
         .enable_http1()
         .enable_http2()
-        .build())
+        .wrap_connector(connector))
 }
 
 /// 构建通过指定上游代理转发请求的 HTTP/HTTPS 连接器。

@@ -38,9 +38,10 @@ fn run_inner() -> anyhow::Result<ExitCode> {
         Command::Capture {
             mode,
             upstream,
+            decrypt,
             output,
             filter,
-        } => capture::run_command(mode, upstream, output, filter),
+        } => capture::run_command(mode, upstream, decrypt, output, filter),
         Command::Reset => reset::run_command(),
     }
 }
@@ -138,6 +139,13 @@ pub enum Command {
             long_help = "Route outbound connections through an upstream HTTP or SOCKS5 proxy, for example http://127.0.0.1:7897."
         )]
         upstream: Option<String>,
+        /// 启用 HTTPS MITM 解密（需要 CA）。
+        #[arg(
+            long,
+            help = "Decrypt HTTPS by MITM; without this flag CONNECT traffic is tunneled without a CA.",
+            long_help = "Decrypt HTTPS by MITM using the reqlog CA. Without this flag, CONNECT traffic is forwarded as a tunnel without a CA: no CA is generated, installed, or served, and only CONNECT tunnel records are written for HTTPS. With --decrypt, the CA is generated/used and HTTPS requests and bodies are captured."
+        )]
+        decrypt: bool,
         /// 写入 JSONL 记录的文件路径；省略时写到标准输出。
         #[arg(
             long,
@@ -282,6 +290,7 @@ mod tests {
         let Command::Capture {
             mode,
             upstream,
+            decrypt,
             output,
             filter,
         } = cli.command
@@ -290,6 +299,7 @@ mod tests {
         };
         assert_eq!(mode, AccessMode::System);
         assert!(upstream.is_none());
+        assert!(!decrypt);
         assert!(output.is_none());
         assert!(filter.is_none());
 
@@ -300,6 +310,7 @@ mod tests {
             "ip",
             "--upstream",
             "http://127.0.0.1:7897",
+            "--decrypt",
             "--output",
             "capture.jsonl",
             "--filter",
@@ -309,6 +320,7 @@ mod tests {
         let Command::Capture {
             mode,
             upstream,
+            decrypt,
             output,
             filter,
         } = cli.command
@@ -317,6 +329,7 @@ mod tests {
         };
         assert_eq!(mode, AccessMode::Ip);
         assert_eq!(upstream.as_deref(), Some("http://127.0.0.1:7897"));
+        assert!(decrypt);
         assert_eq!(
             output.as_deref(),
             Some(std::path::Path::new("capture.jsonl"))

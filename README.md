@@ -2,7 +2,7 @@
 
 🌐 **English** | [简体中文](README.zh-CN.md)
 
-[![CI](https://github.com/chihqiang/reqlog/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/chihqiang/reqlog/actions/workflows/check.yml)
+[![CI](https://github.com/chihqiang/reqlog/actions/workflows/check.yml/badge.svg)](https://github.com/chihqiang/reqlog/actions/workflows/check.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.100%2B-orange.svg)](https://www.rust-lang.org/)
 
@@ -66,10 +66,14 @@ cargo build --release
 ./target/release/reqlog tui --mode ip
 
 # Headless capture: do not enter the TUI; print captured request JSON as JSON lines (stdout by default, or write to a file with --output)
-./target/release/reqlog capture --mode ip
+# HTTPS is decrypted with the reqlog CA only when --decrypt is passed
+./target/release/reqlog capture --mode ip --decrypt
 
 # Filter by condition: output only requests with content:json
-./target/release/reqlog capture --filter 'content:json'
+./target/release/reqlog capture --decrypt --filter 'content:json'
+
+# Tunnel-only proxy without a CA (default): forward CONNECT as-is (through the upstream proxy when set), no HTTPS decryption
+./target/release/reqlog capture --mode ip --upstream http://127.0.0.1:7897
 
 # Delete all reqlog data and remove the current CA from system trust
 ./target/release/reqlog reset
@@ -85,6 +89,7 @@ You can also import the CA manually into clients. Downloading a certificate is n
 | --- | --- |
 | `reqlog init [--renew-ca]` | Create directories, generate the CA, and install it into system trust; `--renew-ca` rebuilds it first and then installs the new CA. |
 | `reqlog tui [--mode system\|ip] [--save-session] [--upstream <URL>] [--load-session <ID\|PATH>]` | Start the proxy and enter the TUI (defaults to `system`); `--save-session` saves this session; `--upstream` chains an upstream proxy; `--load-session <ID\|PATH>` opens an existing session offline (accepts a session ID, unique ID prefix, `latest`, or a JSONL path; does not start the proxy and cannot be combined with `--save-session` or `--upstream`). |
+| `reqlog capture [--mode system\|ip] [--upstream <URL>] [--decrypt] [--output <PATH>] [--filter <EXPR>]` | Start the proxy without the TUI and write completed records as JSONL. By default HTTPS is not decrypted and no CA is required, generated, installed, or served: CONNECT traffic is tunneled as-is to the target (through `--upstream` when set), so HTTPS records contain only the CONNECT target while plain HTTP requests and bodies are still captured. With `--decrypt`, HTTPS MITM is enabled using the reqlog CA. |
 | `reqlog reset` | Remove the current CA from system trust and recursively delete `~/.reqlog`. |
 
 System mode is supported on macOS only; on other platforms, use `--mode ip`.
@@ -167,7 +172,7 @@ By default, reqlog connects directly to target servers. When network access must
 
 ## ⚙️ Built-in Behavior
 
-The current build is fixed to forward-proxy mode with full HTTPS decryption. Reverse proxy, HTTP/3 reverse entry, host preservation, and the upstream TLS verification switch exist only as internal code paths and have no runtime configuration or command-line entry points; ports and capture limits use fixed constants. Auto-saving is enabled with `reqlog tui --save-session`. HTTP/3 forward capture is outside the capability of a normal HTTP proxy (QUIC uses UDP and requires a VPN/transparent proxy).
+The current build is fixed to forward-proxy mode; `reqlog tui` decrypts HTTPS, while `reqlog capture` forwards CONNECT traffic as a tunnel without a CA by default and enables HTTPS decryption with `--decrypt`. Reverse proxy, HTTP/3 reverse entry, host preservation, and the upstream TLS verification switch exist only as internal code paths and have no runtime configuration or command-line entry points; ports and capture limits use fixed constants. Auto-saving is enabled with `reqlog tui --save-session`. HTTP/3 forward capture is outside the capability of a normal HTTP proxy (QUIC uses UDP and requires a VPN/transparent proxy).
 
 ## 📌 Fixed Constants and Data
 

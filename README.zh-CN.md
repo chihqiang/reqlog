@@ -2,7 +2,7 @@
 
 🌐 [English](README.md) | **简体中文**
 
-[![CI](https://github.com/chihqiang/reqlog/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/chihqiang/reqlog/actions/workflows/check.yml)
+[![CI](https://github.com/chihqiang/reqlog/actions/workflows/check.yml/badge.svg)](https://github.com/chihqiang/reqlog/actions/workflows/check.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.100%2B-orange.svg)](https://www.rust-lang.org/)
 
@@ -66,10 +66,14 @@ cargo build --release
 ./target/release/reqlog tui --mode ip
 
 # 无界面捕获：不进入 TUI，按行输出捕获的请求 JSON（默认 stdout，可用 --output 写入文件）
-./target/release/reqlog capture --mode ip
+# 只有传入 --decrypt 才会使用 reqlog CA 解密 HTTPS
+./target/release/reqlog capture --mode ip --decrypt
 
 # 按条件筛选：只输出 content:json 的请求
-./target/release/reqlog capture --filter 'content:json'
+./target/release/reqlog capture --decrypt --filter 'content:json'
+
+# 不依赖 CA 的纯隧道转发（默认行为）：CONNECT 原样转发（设置 --upstream 时经上游代理），不做 HTTPS 解密
+./target/release/reqlog capture --mode ip --upstream http://127.0.0.1:7897
 
 # 删除全部 reqlog 数据，并移除当前 CA 的系统信任
 ./target/release/reqlog reset
@@ -85,6 +89,7 @@ CA 也可以手动导入客户端。下载证书不等于信任：必须把 CA �
 | --- | --- |
 | `reqlog init [--renew-ca]` | 创建目录、生成 CA 并安装为系统信任；`--renew-ca` 显式重建后再安装。 |
 | `reqlog tui [--mode system\|ip] [--save-session] [--upstream <URL>] [--load-session <ID\|PATH>]` | 启动代理并进入 TUI，默认 `system`；传入 `--save-session` 时保存本次会话；传入 `--upstream` 时串接上游代理；传入 `--load-session <ID\|PATH>` 时离线打开已有会话（可填会话 ID、唯一 ID 前缀、`latest` 或 JSONL 路径；不启动代理，不能与 `--save-session` 或 `--upstream` 同时使用）。 |
+| `reqlog capture [--mode system\|ip] [--upstream <URL>] [--decrypt] [--output <PATH>] [--filter <EXPR>]` | 无界面启动代理并按行输出完成的记录为 JSONL。默认不做 HTTPS 解密，不依赖、不生成、不安装也不提供 CA：CONNECT 流量原样转发到目标（设置 `--upstream` 时经上游代理），HTTPS 记录只保留 CONNECT 目标域名，明文 HTTP 请求与正文仍会完整捕获。传入 `--decrypt` 时使用 reqlog CA 启用 HTTPS MITM 解密。 |
 | `reqlog reset` | 移除当前 CA 的系统信任，并递归删除 `~/.reqlog`。 |
 
 系统模式仅支持 macOS；其他平台请使用 `--mode ip`。
@@ -167,7 +172,7 @@ JSON 美化使用标准缩进；JSON 树会展开嵌套的 object/array 并标�
 
 ## ⚙️ 内置行为
 
-当前构建固定使用正向代理和 HTTPS 全部解密。反向代理、HTTP/3 反向入口、Host 保留和上游 TLS 校验开关等只作为内部代码路径存在，不提供运行时配置或命令行入口；端口和捕获限额使用固定常量。自动保存通过 `reqlog tui --save-session` 开启。HTTP/3 正向捕获不在普通 HTTP 代理的能力范围内（QUIC 使用 UDP，需要 VPN/透明代理）。
+当前构建固定使用正向代理；`reqlog tui` 会解密 HTTPS，`reqlog capture` 默认在不依赖 CA 的情况下按隧道转发 CONNECT 流量，传入 `--decrypt` 才启用 HTTPS 解密。反向代理、HTTP/3 反向入口、Host 保留和上游 TLS 校验开关等只作为内部代码路径存在，不提供运行时配置或命令行入口；端口和捕获限额使用固定常量。自动保存通过 `reqlog tui --save-session` 开启。HTTP/3 正向捕获不在普通 HTTP 代理的能力范围内（QUIC 使用 UDP，需要 VPN/透明代理）。
 
 ## 📌 固定常量与数据
 
